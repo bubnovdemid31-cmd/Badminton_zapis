@@ -790,21 +790,33 @@ input[type="checkbox"] {
 .about-banner {
   align-items: center;
 }
-.about-banner > img {
-  height: 400px;
+.photo-placeholder {
+  align-self: start;
+  display: grid;
+  place-items: center;
   width: 100%;
-  object-fit: cover;
-  border-radius: 6px;
+  max-width: 24rem;
+  min-width: 0;
+  aspect-ratio: 1;
+  padding: 1rem;
+  border: 1px dashed var(--muted);
+  border-radius: 2px;
+  background: #efebe3;
+  color: #252320;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.coach .photo-placeholder,
+.venue .photo-placeholder {
+  max-width: 12rem;
+  margin-bottom: 1rem;
 }
 .about-banner p {
   color: var(--muted);
   font-size: 14px;
-}
-.contact-art {
-  width: 100%;
-  height: 330px;
-  object-fit: cover;
-  border-radius: 6px;
 }
 .venues-grid {
   display: grid;
@@ -832,12 +844,6 @@ input[type="checkbox"] {
 .auth-story h1 {
   font-size: 50px;
   line-height: 1.1;
-}
-.auth-story img {
-  width: 100%;
-  height: 250px;
-  object-fit: cover;
-  border-radius: 6px;
 }
 .auth-form {
   padding: 40px;
@@ -1549,9 +1555,6 @@ hr {
   .auth-story h1 {
     font-size: 37px;
   }
-  .auth-story img {
-    display: none;
-  }
   .auth-form {
     margin-top: 0;
     padding: 25px;
@@ -1561,12 +1564,6 @@ hr {
   }
   .auth-story .eyebrow {
     margin-bottom: 12px;
-  }
-  .about-banner > img {
-    height: 300px;
-  }
-  .contact-art {
-    height: 270px;
   }
   .panel {
     padding: 23px;
@@ -2033,11 +2030,6 @@ footer {
 .filter-bar,
 .modal {
   border-radius: 2px;
-}
-.auth-story img,
-.about-banner > img,
-.contact-art {
-  filter: grayscale(1);
 }
 .day-tabs button.chosen,
 .tabs button.chosen {

@@ -221,7 +221,7 @@ export function App() {
               text="Игра, которая меняет уровень."
             />
             <div className="about-banner">
-              <img src="/court.svg" alt="Иллюстрация бадминтонного корта" />
+              <PhotoPlaceholder label="Фото команды VladSmashClub" />
               <div>
                 <h2>О клубе</h2>
                 <p>
@@ -276,11 +276,7 @@ export function App() {
                   и возвратах.
                 </p>
               </div>
-              <img
-                className="contact-art"
-                src="/court.svg"
-                alt="Бадминтонный корт"
-              />
+              <PhotoPlaceholder label="Фото входа в клуб" />
             </div>
             <Venues data={data} />
           </section>
@@ -443,12 +439,19 @@ export function PageTitle({
     </div>
   );
 }
+function PhotoPlaceholder({ label }: { label: string }) {
+  return <div className="photo-placeholder">{label}</div>;
+}
+
 function Coaches({ data }: { data: PublicData }) {
   return data.trainers.length ? (
     <div className="coaches-grid">
       {data.trainers.map((t) => (
         <article className="coach" key={t.id}>
-          <h3>{t.name}</h3>
+          <div>
+            <PhotoPlaceholder label={`Фото тренера — ${t.name}`} />
+            <h3>{t.name}</h3>
+          </div>
           <p className="multiline">{t.bio}</p>
           <div className="coach-links">
             {t.phone && (
@@ -469,6 +472,7 @@ function Venues({ data }: { data: PublicData }) {
     <div className="venues-grid">
       {data.venues.map((v, i) => (
         <article className="panel venue" key={v.id}>
+          <PhotoPlaceholder label={`Фото зала — ${v.name}`} />
           <span className="eyebrow">ПЛОЩАДКА / 0{i + 1}</span>
           <h3>{v.name}</h3>
           <p>{v.address}</p>
@@ -793,7 +797,7 @@ function Auth({
           <br />
           со знакомства.
         </h1>
-        <img src="/court.svg" alt="Бадминтонный корт" />
+        <PhotoPlaceholder label="Фото бадминтонного корта" />
       </div>
       <div className="auth-form panel" key={register ? "register" : "login"}>
         <h2>{register ? "Создать аккаунт" : "Рады видеть снова"}</h2>
