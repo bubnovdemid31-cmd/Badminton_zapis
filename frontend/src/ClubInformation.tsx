@@ -38,10 +38,7 @@ export function WeeklySchedule({ data }: { data: PublicData }) {
   return (
     <section className="weekly-schedule" aria-label="Недельное расписание">
       <div className="section-head">
-        <div>
-          <span className="eyebrow">КАЖДУЮ НЕДЕЛЮ</span>
-          <h2>Недельное расписание</h2>
-        </div>
+        <h2>Недельное расписание</h2>
         <span className="muted small">Время клуба: {data.club.timezone}</span>
       </div>
       <div className="weekly-legend">

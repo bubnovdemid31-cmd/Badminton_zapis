@@ -157,11 +157,7 @@ export function App() {
         {p === "/" && <Home data={data} book={book} />}
         {p === "/trainings" && (
           <section className="container section">
-            <PageTitle
-              eyebrow="НАЙДИ СВОЮ ИГРУ"
-              title="Тренировки для каждого"
-              text="Первый выход на корт или подготовка к турниру — подберём комфортный темп."
-            />
+            <PageTitle title="Тренировки" />
             <ClubPrices data={data} />
             <div className="panel">
               <h2>Что взять на тренировку</h2>
@@ -177,11 +173,7 @@ export function App() {
         )}
         {p === "/coaches" && (
           <section className="container section">
-            <PageTitle
-              eyebrow="ЛЮДИ КЛУБА"
-              title="На одной стороне корта"
-              text="Тренеры помогают почувствовать игру, освоить технику и двигаться к своим целям."
-            />
+            <PageTitle title="Тренеры" />
             <Coaches data={data} />
           </section>
         )}
@@ -196,15 +188,11 @@ export function App() {
         )}
         {p === "/about" && (
           <section className="container section">
-            <PageTitle
-              eyebrow="БАДМИНТОННЫЙ КЛУБ ВО ВЛАДИВОСТОКЕ"
-              title={club.name}
-              text="Игра, которая меняет уровень."
-            />
+            <PageTitle title="О клубе" />
             <div className="about-banner">
               <PhotoPlaceholder label="Фото команды VladSmashClub" />
               <div>
-                <h2>О клубе</h2>
+                <h2>{club.name}</h2>
                 <p>
                   VladSmashClub — первый бадминтонный клуб Владивостока. Здесь
                   встречаются новички и опытные игроки, любители и спортсмены.
@@ -241,7 +229,7 @@ export function App() {
         )}
         {p === "/contacts" && (
           <section className="container section">
-            <PageTitle eyebrow="ОСТАЁМСЯ НА СВЯЗИ" title="Контакты клуба" />
+            <PageTitle title="Контакты клуба" />
             <div className="contact-grid">
               <div className="panel">
                 <span className="eyebrow">АДМИНИСТРАТОР</span>
@@ -324,7 +312,6 @@ export function App() {
           <a className="brand" href="#/">
             <BrandLogo />
           </a>
-          <p>Больше движения. Больше игры.</p>
           <div>
             <a href="#/schedule">Расписание</a>
             <a href="#/contacts">Контакты</a>
@@ -403,18 +390,9 @@ export function App() {
     </>
   );
 }
-export function PageTitle({
-  eyebrow,
-  title,
-  text,
-}: {
-  eyebrow: string;
-  title: string;
-  text?: string;
-}) {
+export function PageTitle({ title, text }: { title: string; text?: string }) {
   return (
     <div className="page-title">
-      <span className="eyebrow">{eyebrow}</span>
       <h1>{title}</h1>
       {text && <p>{text}</p>}
     </div>
@@ -451,10 +429,9 @@ function Coaches({ data }: { data: PublicData }) {
 function Venues({ data }: { data: PublicData }) {
   return (
     <div className="venues-grid">
-      {data.venues.map((v, i) => (
+      {data.venues.map((v) => (
         <article className="panel venue" key={v.id}>
           <PhotoPlaceholder label={`Фото зала — ${v.name}`} />
-          <span className="eyebrow">ПЛОЩАДКА / 0{i + 1}</span>
           <h3>{v.name}</h3>
           <p>{v.address}</p>
           <p className="muted">{v.courts.map((c) => c.name).join(" · ")}</p>
@@ -473,24 +450,26 @@ function Home({
 }) {
   return (
     <>
-      <section className="container smash-hero">
-        <div className="smash-hero-copy">
-          <h1>
-            <em>Смэш</em>, который меняет игру
-          </h1>
-          <p>Бадминтонный клуб во Владивостоке · Онлайн-запись на тренировки</p>
+      <section className="container court-hero">
+        <div>
+          <h1>Бадминтон во Владивостоке</h1>
           <a href="#/schedule" className="button">
-            Записаться на тренировку
+            Записаться на тренировку <span aria-hidden="true">→</span>
           </a>
         </div>
+        <nav className="court-links" aria-label="Расписание по уровню">
+          <a href="#/schedule?playerLevel=Б3">
+            Новичкам <span aria-hidden="true">→</span>
+          </a>
+          <a href="#/schedule?playerLevel=Б1,Б2">
+            Опытным <span aria-hidden="true">→</span>
+          </a>
+        </nav>
       </section>
       <Schedule data={data} book={book} preview />
       <section className="container section">
         <div className="section-head">
-          <div>
-            <span className="eyebrow">ФОРМАТЫ ЗАНЯТИЙ</span>
-            <h2>Выбери свой формат</h2>
-          </div>
+          <h2>Тарифы</h2>
           <a className="text-link" href="#/trainings">
             Все тренировки ↗
           </a>
@@ -499,28 +478,12 @@ function Home({
       </section>
       <section className="container section">
         <div className="section-head">
-          <div>
-            <span className="eyebrow">ТРЕНЕРЫ</span>
-            <h2>Команда, которая поддержит</h2>
-          </div>
+          <h2>Тренеры</h2>
           <a className="text-link" href="#/coaches">
             Все тренеры ↗
           </a>
         </div>
         <Coaches data={data} />
-      </section>
-      <section className="container">
-        <div className="cta">
-          <span className="eyebrow">ОНЛАЙН-ЗАПИСЬ</span>
-          <h2>
-            Твоя следующая игра
-            <br />
-            начинается здесь.
-          </h2>
-          <a className="button light" href="#/schedule">
-            Выбрать тренировку ↗
-          </a>
-        </div>
       </section>
     </>
   );
@@ -536,24 +499,11 @@ function Auth({
 }) {
   return (
     <section className="container section auth-layout">
-      <div className="auth-story">
-        <span className="eyebrow">ДОБРО ПОЖАЛОВАТЬ НА КОРТ</span>
-        <h1>
-          Хорошая игра
-          <br />
-          начинается
-          <br />
-          со знакомства.
-        </h1>
-        <PhotoPlaceholder label="Фото бадминтонного корта" />
-      </div>
       <div className="auth-form panel" key={register ? "register" : "login"}>
-        <h2>{register ? "Создать аккаунт" : "Рады видеть снова"}</h2>
-        <p className="muted">
-          {register
-            ? "Записывайтесь на тренировки и управляйте ими в кабинете."
-            : "Войдите, чтобы продолжить запись."}
-        </p>
+        <h1>{register ? "Регистрация" : "Вход"}</h1>
+        {bookingId && !register && (
+          <p className="muted">Войдите, чтобы продолжить запись.</p>
+        )}
         <Form
           label={register ? "Зарегистрироваться" : "Войти"}
           submit={async (f) => {
@@ -591,7 +541,7 @@ function Auth({
           )}
         </Form>
         <p className="small">
-          {register ? "Уже есть аккаунт?" : "Впервые у нас?"}{" "}
+          {register ? "Уже есть аккаунт?" : "Нет аккаунта?"}{" "}
           <a
             href={
               "#" +

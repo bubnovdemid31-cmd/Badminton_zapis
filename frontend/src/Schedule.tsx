@@ -4,6 +4,12 @@ import { WeeklySchedule } from "./ClubInformation";
 import { Empty, Loading, Notice, SessionCard } from "./components";
 import { formats, type PublicData, type Session } from "./types";
 
+const levelOptions = [
+  ["Б3", "Б3"],
+  ["Б2", "Б2"],
+  ["Б1", "Б1"],
+  ["Б1,Б2", "Б1 и Б2"],
+] satisfies [string, string][];
 const formatOptions = Object.entries(formats).filter(([id]) => id !== "KIDS");
 const addDays = (date: Date, count: number) => {
   const next = new Date(date);
@@ -44,7 +50,8 @@ export function Schedule({
     format:
       formatOptions.find(([id]) => id === query?.get("format"))?.[0] ?? "",
     trainer: query?.get("trainer") ?? "",
-    playerLevel: "",
+    playerLevel:
+      levelOptions.find(([id]) => id === query?.get("playerLevel"))?.[0] ?? "",
   }));
   const [day, setDay] = useState("");
   const [week, setWeek] = useState(0);
@@ -102,11 +109,7 @@ export function Schedule({
       "Тренер",
       data.trainers.map((trainer) => [trainer.id, trainer.name]),
     ],
-    [
-      "playerLevel",
-      "Уровень",
-      ["Б1", "Б2", "Б3"].map((level) => [level, level]),
-    ],
+    ["playerLevel", "Уровень", levelOptions],
   ];
 
   function changeWeek(next: number) {
@@ -123,7 +126,7 @@ export function Schedule({
           : "container section schedule-page"
       }
     >
-      {!preview && <h1>Расписание тренировок</h1>}
+      {preview ? <h2>Расписание</h2> : <h1>Расписание тренировок</h1>}
       <div className="booking-board" aria-label="Запись на тренировку">
         {preview ? (
           <div className="venue-pills" role="group" aria-label="Площадка">
@@ -267,7 +270,7 @@ export function Schedule({
           ) : sessions === null ? (
             <Loading />
           ) : visible?.length ? (
-            <div className="booking-list">
+            <div className="schedule-card-list">
               {(preview ? visible.slice(0, 3) : visible).map((session) => (
                 <SessionCard
                   key={session.id}

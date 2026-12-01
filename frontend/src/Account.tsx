@@ -83,11 +83,7 @@ export function Account({
   return (
     <section className="container section">
       <div className="section-head">
-        <PageTitle
-          eyebrow="ЛИЧНЫЙ КАБИНЕТ"
-          title={"Привет, " + user.name + "!"}
-          text="Здесь твои планы на игру и история тренировок."
-        />
+        <PageTitle title="Личный кабинет" text={user.name} />
         <div className="actions">
           {user.role === "ADMIN" && (
             <a className="button outline" href="#/admin">

@@ -322,7 +322,7 @@ app.get("/api/sessions", async (req, res) => {
       format: z
         .enum(["GROUP", "PERSONAL", "KIDS", "MINIGROUP", "SPLIT"])
         .optional(),
-      playerLevel: z.enum(["Б1", "Б2", "Б3"]).optional(),
+      playerLevel: z.enum(["Б1", "Б2", "Б3", "Б1,Б2"]).optional(),
       level: z.enum(["BEGINNER", "INTERMEDIATE", "ADVANCED"]).optional(),
     })
     .parse(req.query);
@@ -346,7 +346,9 @@ app.get("/api/sessions", async (req, res) => {
               { allowedLevels: { none: {} } },
               {
                 allowedLevels: {
-                  some: { level: { name: filters.playerLevel } },
+                  some: {
+                    level: { name: { in: filters.playerLevel.split(",") } },
+                  },
                 },
               },
             ],

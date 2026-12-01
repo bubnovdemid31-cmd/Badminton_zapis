@@ -6,21 +6,34 @@ test("register, book, reload persistence, cancel; responsive public pages", asyn
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
   await expect(
-    page.getByRole("heading", { name: "Смэш, который меняет игру" }),
+    page.getByRole("heading", { name: "Бадминтон во Владивостоке" }),
   ).toBeVisible();
   await expect(page.locator("body")).toHaveJSProperty(
     "scrollWidth",
     await page.locator("body").evaluate((el) => el.clientWidth),
   );
+  for (const [label, level] of [
+    ["Новичкам", "Б3"],
+    ["Опытным", "Б1,Б2"],
+  ]) {
+    const sessions = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).searchParams.get("playerLevel") === level,
+    );
+    await page.getByRole("link", { name: label }).click();
+    await expect(page.getByLabel("Уровень", { exact: true })).toHaveValue(
+      level,
+    );
+    expect((await sessions).ok()).toBe(true);
+    await page.goto("/");
+  }
   await page.getByRole("link", { name: "Записаться на тренировку" }).click();
   await expect(
     page.getByRole("heading", { name: "Расписание тренировок" }),
   ).toBeVisible();
   await page.getByLabel("Формат", { exact: true }).selectOption("GROUP");
   await page.getByRole("button", { name: "Записаться ↗" }).first().click();
-  await expect(
-    page.getByRole("heading", { name: "Рады видеть снова" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Вход" })).toBeVisible();
   await page
     .getByRole("link", { name: "Зарегистрироваться", exact: true })
     .click();

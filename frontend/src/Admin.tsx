@@ -144,7 +144,6 @@ export function Admin({
   return (
     <section className="container section admin">
       <PageTitle
-        eyebrow="УПРАВЛЕНИЕ КЛУБОМ"
         title="Панель администратора"
         text={"Время клуба: " + data.club.timezone}
       />
