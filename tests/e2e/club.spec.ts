@@ -47,12 +47,18 @@ test("register, book, reload persistence, cancel; responsive public pages", asyn
   await page
     .getByRole("button", { name: "Зарегистрироваться", exact: true })
     .click();
-  await expect(
-    page.getByRole("dialog", { name: "Подтверждение записи" }),
-  ).toBeVisible();
-  await page
+  const dialog = page.getByRole("dialog", { name: "Подтверждение записи" });
+  await expect(dialog).toBeVisible();
+  const viewport = page.viewportSize()!;
+  await page.setViewportSize({ width: viewport.width, height: 330 });
+  const bounds = await dialog.boundingBox();
+  expect(bounds).toBeTruthy();
+  expect(bounds!.y).toBeGreaterThanOrEqual(0);
+  expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(330);
+  await dialog
     .getByRole("button", { name: "Подтвердить запись", exact: true })
     .click();
+  await page.setViewportSize(viewport);
   await expect(page.locator(".booking-row")).toHaveCount(1);
   await page.reload();
   await expect(page.locator(".booking-row")).toHaveCount(1);

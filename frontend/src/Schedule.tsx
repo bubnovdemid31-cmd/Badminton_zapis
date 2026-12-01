@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "./api";
 import { WeeklySchedule } from "./ClubInformation";
-import { Empty, Loading, Notice, SessionCard } from "./components";
+import { Empty, Loading, Notice, PageTitle, SessionCard } from "./components";
 import { formats, type PublicData, type Session } from "./types";
 
 const levelOptions = [
@@ -126,7 +126,11 @@ export function Schedule({
           : "container section schedule-page"
       }
     >
-      {preview ? <h2>Расписание</h2> : <h1>Расписание тренировок</h1>}
+      {preview ? (
+        <h2>Расписание</h2>
+      ) : (
+        <PageTitle title="Расписание тренировок" />
+      )}
       <div className="booking-board" aria-label="Запись на тренировку">
         {preview ? (
           <div className="venue-pills" role="group" aria-label="Площадка">

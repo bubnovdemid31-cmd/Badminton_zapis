@@ -11,7 +11,15 @@ import {
   type User,
   type Session,
 } from "./types";
-import { Loading, Notice, Modal, Form, Field, Empty } from "./components";
+import {
+  Loading,
+  Notice,
+  Modal,
+  Form,
+  Field,
+  Empty,
+  PageTitle,
+} from "./components";
 import { Account } from "./Account";
 import { Admin } from "./Admin";
 export function navigate(path: string) {
@@ -302,7 +310,7 @@ export function App() {
         ].includes(p) &&
           !p.startsWith("/admin") && (
             <section className="container section">
-              <h1>Страница не найдена</h1>
+              <PageTitle title="Страница не найдена" />
               <a href="#/">На главную</a>
             </section>
           )}
@@ -390,16 +398,12 @@ export function App() {
     </>
   );
 }
-export function PageTitle({ title, text }: { title: string; text?: string }) {
+function PhotoPlaceholder({ label }: { label: string }) {
   return (
-    <div className="page-title">
-      <h1>{title}</h1>
-      {text && <p>{text}</p>}
+    <div className="photo-placeholder">
+      <span>{label}</span>
     </div>
   );
-}
-function PhotoPlaceholder({ label }: { label: string }) {
-  return <div className="photo-placeholder">{label}</div>;
 }
 
 function Coaches({ data }: { data: PublicData }) {
@@ -500,7 +504,7 @@ function Auth({
   return (
     <section className="container section auth-layout">
       <div className="auth-form panel" key={register ? "register" : "login"}>
-        <h1>{register ? "Регистрация" : "Вход"}</h1>
+        <PageTitle title={register ? "Регистрация" : "Вход"} />
         {bookingId && !register && (
           <p className="muted">Войдите, чтобы продолжить запись.</p>
         )}

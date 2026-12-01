@@ -1,7 +1,7 @@
 import { Balance } from "./Balance";
 import { useEffect, useState } from "react";
 import { api } from "./api";
-import { PageTitle } from "./App";
+import { PageTitle } from "./components";
 import { Notice, Empty, Loading, Modal, Form, Field } from "./components";
 import {
   dateTime,

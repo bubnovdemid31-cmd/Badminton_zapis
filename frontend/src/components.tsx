@@ -13,6 +13,17 @@ import {
   type Session,
   type Club,
 } from "./types";
+export function PageTitle({ title, text }: { title: string; text?: string }) {
+  return (
+    <div className="page-title court-page-title">
+      <div>
+        <h1>{title}</h1>
+        {text && <p>{text}</p>}
+      </div>
+    </div>
+  );
+}
+
 export function Notice({
   children,
   error = false,

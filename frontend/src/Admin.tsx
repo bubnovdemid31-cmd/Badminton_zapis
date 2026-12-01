@@ -4,7 +4,7 @@ import { Balance } from "./Balance";
 import { useEffect, useState } from "react";
 import { fromZonedTime, formatInTimeZone } from "date-fns-tz";
 import { api } from "./api";
-import { PageTitle } from "./App";
+import { PageTitle } from "./components";
 import { Empty, Loading, Notice, Modal, Form, Field } from "./components";
 import {
   formats,
