@@ -1,4 +1,5 @@
-import { ClubPrices, WeeklySchedule } from "./ClubInformation";
+import { ClubPrices } from "./ClubInformation";
+import { Schedule } from "./Schedule";
 import { useEffect, useState, useCallback } from "react";
 import { api } from "./api";
 import {
@@ -10,15 +11,7 @@ import {
   type User,
   type Session,
 } from "./types";
-import {
-  SessionCard,
-  Loading,
-  Notice,
-  Modal,
-  Form,
-  Field,
-  Empty,
-} from "./components";
+import { Loading, Notice, Modal, Form, Field, Empty } from "./components";
 import { Account } from "./Account";
 import { Admin } from "./Admin";
 export function navigate(path: string) {
@@ -151,7 +144,7 @@ export function App() {
             ))}
           </nav>
           <a className="account-link" href={user ? "#/account" : "#/login"}>
-            {user ? "Личный кабинет" : "Войти"} <span>↗</span>
+            {user ? "Личный кабинет" : "Войти"}
           </a>
         </div>
       </header>
@@ -179,18 +172,6 @@ export function App() {
               <a className="button" href="#/schedule">
                 Выбрать занятие ↗
               </a>
-              {data.club.publicInfo?.shopUrl?.startsWith("https://t.me/") && (
-                <p className="small" style={{ marginTop: 20, marginBottom: 0 }}>
-                  <a
-                    className="text-link"
-                    href={data.club.publicInfo.shopUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    Одежда и аксессуары в Telegram
-                  </a>
-                </p>
-              )}
             </div>
           </section>
         )}
@@ -209,7 +190,7 @@ export function App() {
             key={location.query.toString()}
             data={data}
             book={book}
-            initialFormat={location.query.get("format") ?? ""}
+            query={location.query}
             bookingId={location.query.get("book") ?? ""}
           />
         )}
@@ -490,82 +471,20 @@ function Home({
   data: PublicData;
   book: (s: Session) => void;
 }) {
-  const [sessions, setSessions] = useState<Session[] | null>(null),
-    [err, setErr] = useState("");
-  useEffect(() => {
-    api<Session[]>("/sessions")
-      .then(setSessions)
-      .catch((e) => setErr(e.message));
-  }, []);
   return (
     <>
-      <section className="container hero">
-        <div className="hero-copy">
-          <span className="eyebrow">БАДМИНТОННЫЙ КЛУБ ВО ВЛАДИВОСТОКЕ</span>
-          <h1 className="club-name">{data.club.name}</h1>
-          <p>Игра, которая меняет уровень.</p>
-          <div className="hero-actions">
-            <a href="#/schedule" className="button">
-              Записаться на тренировку <span>↗</span>
-            </a>
-            <a className="text-link" href="#/trainings">
-              Найти свой формат
-            </a>
-          </div>
+      <section className="container smash-hero">
+        <div className="smash-hero-copy">
+          <h1>
+            <em>Смэш</em>, который меняет игру
+          </h1>
+          <p>Бадминтонный клуб во Владивостоке · Онлайн-запись на тренировки</p>
+          <a href="#/schedule" className="button">
+            Записаться на тренировку
+          </a>
         </div>
-        <aside className="hero-agenda" aria-label="Ближайшая тренировка">
-          <div className="agenda-heading">
-            <span>Ближайшая тренировка</span>
-            <span>Расписание клуба</span>
-          </div>
-          {err ? (
-            <Notice error>{err}</Notice>
-          ) : sessions === null ? (
-            <Loading />
-          ) : sessions.length ? (
-            <>
-              <div className="agenda-date">
-                {new Intl.DateTimeFormat("ru-RU", {
-                  timeZone: data.club.timezone,
-                  day: "2-digit",
-                }).format(new Date(sessions[0].startsAt))}
-                <span>
-                  {
-                    new Intl.DateTimeFormat("ru-RU", {
-                      timeZone: data.club.timezone,
-                      day: "numeric",
-                      month: "long",
-                    })
-                      .formatToParts(new Date(sessions[0].startsAt))
-                      .find((part) => part.type === "month")?.value
-                  }
-                </span>
-              </div>
-              <h2>{formats[sessions[0].format]} тренировка</h2>
-              <dl className="agenda-details">
-                <div>
-                  <dt>Начало</dt>
-                  <dd>{dateTime(sessions[0].startsAt, data.club.timezone)}</dd>
-                </div>
-                <div>
-                  <dt>Тренер</dt>
-                  <dd>{sessions[0].trainer.name}</dd>
-                </div>
-                <div>
-                  <dt>Площадка</dt>
-                  <dd>{sessions[0].court.venue.name}</dd>
-                </div>
-              </dl>
-              <a className="agenda-link" href="#/schedule">
-                Смотреть расписание
-              </a>
-            </>
-          ) : (
-            <Empty>Новые занятия скоро появятся в расписании.</Empty>
-          )}
-          <p className="agenda-footnote">Время клуба: {data.club.timezone}</p>
-        </aside>
       </section>
+      <Schedule data={data} book={book} preview />
       <section className="container section">
         <div className="section-head">
           <div>
@@ -577,35 +496,6 @@ function Home({
           </a>
         </div>
         <ClubPrices data={data} />
-      </section>
-      <section className="soft-section">
-        <div className="container section">
-          <div className="section-head">
-            <div>
-              <span className="eyebrow">РАСПИСАНИЕ</span>
-              <h2>Ближайшие тренировки</h2>
-            </div>
-            <a className="text-link" href="#/schedule">
-              Всё расписание ↗
-            </a>
-          </div>
-          <p className="muted">
-            Время занятий: {data.club.timezone}. Оплата с депозита.
-          </p>
-          {err ? (
-            <Notice error>{err}</Notice>
-          ) : sessions === null ? (
-            <Loading />
-          ) : sessions.length ? (
-            <div className="session-grid">
-              {sessions.slice(0, 3).map((s) => (
-                <SessionCard key={s.id} s={s} club={data.club} onBook={book} />
-              ))}
-            </div>
-          ) : (
-            <WeeklySchedule data={data} />
-          )}
-        </div>
       </section>
       <section className="container section">
         <div className="section-head">
@@ -633,148 +523,6 @@ function Home({
         </div>
       </section>
     </>
-  );
-}
-function Schedule({
-  data,
-  book,
-  initialFormat,
-  bookingId,
-}: {
-  data: PublicData;
-  book: (s: Session) => void;
-  initialFormat: string;
-  bookingId: string;
-}) {
-  const query = route().query;
-  const [filters, setFilters] = useState({
-      format: initialFormat,
-      venue: query.get("venue") ?? "",
-      trainer: query.get("trainer") ?? "",
-      playerLevel: "",
-    }),
-    [day, setDay] = useState(""),
-    [sessions, setSessions] = useState<Session[] | null>(null),
-    [error, setError] = useState(""),
-    [retry, setRetry] = useState(0);
-  useEffect(() => {
-    let current = true;
-    setSessions(null);
-    setError("");
-    const q = new URLSearchParams(Object.entries(filters).filter(([, v]) => v));
-    api<Session[]>("/sessions?" + q)
-      .then((s) => {
-        if (current) {
-          setSessions(s);
-          if (bookingId) {
-            const selected = s.find((v) => v.id === bookingId);
-            if (selected) book(selected);
-            else
-              setError("Выбранное занятие больше недоступно. Выберите другое.");
-          }
-        }
-      })
-      .catch((e) => {
-        if (current) setError(e.message);
-      });
-    return () => {
-      current = false;
-    };
-  }, [filters, retry]);
-  const dateKey = (s: Session) =>
-    new Intl.DateTimeFormat("en-CA", {
-      timeZone: data.club.timezone,
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    }).format(new Date(s.startsAt));
-  const days = [...new Set(sessions?.map(dateKey) ?? [])];
-  const visible = sessions?.filter((s) => !day || dateKey(s) === day);
-  return (
-    <section className="container section">
-      <PageTitle
-        eyebrow="ПЛАНИРУЙ СВОЮ ИГРУ"
-        title="Расписание тренировок"
-        text="Выбери подходящее занятие. Свободные места и подтверждение — сразу на сайте."
-      />
-      <WeeklySchedule data={data} />
-      <h2 className="booking-dates-title">Запись на конкретную дату</h2>
-      <div className="filter-bar">
-        {(
-          [
-            ["venue", "Площадка", data.venues.map((v) => [v.id, v.name])],
-            ["format", "Формат", Object.entries(formats)],
-            ["trainer", "Тренер", data.trainers.map((t) => [t.id, t.name])],
-            [
-              "playerLevel",
-              "Уровень",
-              ["Б1", "Б2", "Б3"].map((level) => [level, level]),
-            ],
-          ] as [keyof typeof filters, string, string[][]][]
-        ).map(([key, label, options]) => (
-          <label key={key}>
-            {label}
-            <select
-              aria-label={label}
-              value={filters[key]}
-              onChange={(e) => {
-                setFilters({ ...filters, [key]: e.target.value });
-                setDay("");
-              }}
-            >
-              <option value="">Все</option>
-              {options.map(([v, n]) => (
-                <option value={v} key={v}>
-                  {n}
-                </option>
-              ))}
-            </select>
-          </label>
-        ))}
-      </div>
-      <div className="day-tabs">
-        <button className={!day ? "chosen" : ""} onClick={() => setDay("")}>
-          Все дни
-        </button>
-        {days.map((d) => (
-          <button
-            className={day === d ? "chosen" : ""}
-            key={d}
-            onClick={() => setDay(d)}
-          >
-            {new Intl.DateTimeFormat("ru-RU", {
-              day: "numeric",
-              month: "short",
-              weekday: "short",
-              timeZone: "UTC",
-            }).format(new Date(d + "T12:00:00Z"))}
-          </button>
-        ))}
-      </div>
-      <p className="muted small">
-        Время клуба: {data.club.timezone} · Запись открывается за 5 дней
-      </p>
-      {error ? (
-        <>
-          <Notice error>{error}</Notice>
-          <button className="button" onClick={() => setRetry(retry + 1)}>
-            Повторить
-          </button>
-        </>
-      ) : sessions === null ? (
-        <Loading />
-      ) : visible?.length ? (
-        <div className="session-grid">
-          {visible.map((s) => (
-            <SessionCard key={s.id} s={s} club={data.club} onBook={book} />
-          ))}
-        </div>
-      ) : (
-        <Empty>
-          По этим фильтрам занятий нет. Попробуйте другой формат или площадку.
-        </Empty>
-      )}
-    </section>
   );
 }
 function Auth({

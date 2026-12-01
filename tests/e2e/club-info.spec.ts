@@ -14,7 +14,20 @@ test("confirmed rates, capacities and weekly coaches are visible", async ({
   await expect(rows.filter({ hasText: "Динамо Арена" })).toContainText(
     /750\s*₽/,
   );
+  await expect(
+    page.getByRole("link", { name: /Одежда и аксессуары/ }),
+  ).toHaveCount(0);
   await page.goto("/#/schedule");
+  const format = page.getByLabel("Формат", { exact: true });
+  await expect(format).toBeVisible();
+  await expect(format.locator('option[value="KIDS"]')).toHaveCount(0);
+  const calendar = page.getByRole("group", { name: "Дата тренировки" });
+  await expect(calendar.getByRole("button")).toHaveCount(7);
+  const date = calendar.getByRole("button", { disabled: false }).first();
+  await date.click();
+  await expect(date).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Все дни" }).click();
+  await expect(date).toHaveAttribute("aria-pressed", "false");
   const days = page.locator(".weekly-day");
   await expect(days).toHaveCount(6);
   await expect(days.filter({ hasText: "Четверг" })).toHaveCount(0);

@@ -144,7 +144,6 @@ export type ClubInfo = {
       price?: number;
     }[];
   }[];
-  shopUrl?: string;
 };
 export const sessionPrice = (s: { price: number; priceFrom?: boolean }) =>
   (s.priceFrom ? "от " : "") + money(s.price);

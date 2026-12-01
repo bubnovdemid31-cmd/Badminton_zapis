@@ -9,7 +9,6 @@ import {
   formats,
   levels,
   sessionPrice,
-  dateTime,
   time,
   type Session,
   type Club,
@@ -191,60 +190,63 @@ export function SessionCard({
   s,
   club,
   onBook,
+  showDate,
 }: {
   s: Session;
   club: Club;
   onBook: (s: Session) => void;
+  showDate: boolean;
 }) {
   const left = s.capacity - s._count.bookings;
+  const level = s.allowedLevels?.length
+    ? s.allowedLevels.map(({ level }) => level.name).join(", ")
+    : s.format === "GROUP"
+      ? "Все уровни"
+      : levels[s.level];
+  const title = s.format === "GROUP" ? "Игровая тренировка" : formats[s.format];
   return (
-    <article className="session-card">
-      <div className="session-top">
-        <span className={"tag " + s.format.toLowerCase()}>
-          {formats[s.format]}
-        </span>
-        <span className="muted">
-          {Math.round((+new Date(s.endsAt) - +new Date(s.startsAt)) / 60000)}{" "}
-          мин
+    <article className="booking-card">
+      <div className="booking-card-time">
+        {showDate && (
+          <span>
+            {new Intl.DateTimeFormat("ru-RU", {
+              timeZone: club.timezone,
+              day: "numeric",
+              month: "short",
+            }).format(new Date(s.startsAt))}
+          </span>
+        )}
+        <time dateTime={s.startsAt}>{time(s.startsAt, club.timezone)}</time>
+        <span>
+          до <time dateTime={s.endsAt}>{time(s.endsAt, club.timezone)}</time>
         </span>
       </div>
-      <h3>{dateTime(s.startsAt, club.timezone)}</h3>
-      <p className="muted small">
-        до {time(s.endsAt, club.timezone)} ·{" "}
-        {s.allowedLevels?.length
-          ? s.allowedLevels.map((l) => l.level.name).join(", ")
-          : s.format === "GROUP"
-            ? "Все уровни"
-            : levels[s.level]}
-      </p>
-      <div className="session-details">
-        <p>
-          <span>↗</span>
-          {s.trainer.name}
+      <div className="booking-card-details">
+        <h3>{title}</h3>
+        <p>{level}</p>
+        <p>{s.trainer.name}</p>
+        <p className="booking-card-venue">
+          {s.court.venue.name} · {s.court.name}
         </p>
-        <p>
-          <span>⌖</span>
-          {s.court.venue.name}, {s.court.name}
-        </p>
-        <p className="muted small">{s.court.venue.address}</p>
+        <p>{s.court.venue.address}</p>
       </div>
-      <div className="session-bottom">
+      <div className="booking-card-action">
         <strong>{sessionPrice(s)}</strong>
-        <span className={left <= 2 ? "few" : "muted"}>
+        <span className="booking-card-seats" data-few={left <= 2}>
           {left > 0 ? `${left} из ${s.capacity} мест` : "Мест нет"}
         </span>
+        <button
+          className="button"
+          disabled={!s.open || left <= 0}
+          onClick={() => onBook(s)}
+        >
+          {!s.open
+            ? "Запись закрыта"
+            : left <= 0
+              ? "Группа набрана"
+              : "Записаться ↗"}
+        </button>
       </div>
-      <button
-        className="button full"
-        disabled={!s.open || left <= 0}
-        onClick={() => onBook(s)}
-      >
-        {!s.open
-          ? "Запись закрыта"
-          : left <= 0
-            ? "Группа набрана"
-            : "Записаться ↗"}
-      </button>
     </article>
   );
 }

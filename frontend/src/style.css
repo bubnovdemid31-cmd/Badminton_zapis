@@ -2395,3 +2395,410 @@ footer {
     grid-template-columns: 1fr 1.2fr auto;
   }
 }
+
+/* VladSmashClub homepage and booking calendar. */
+:root {
+  background: #f7f8fa;
+  color: #141519;
+  --green: #cb1525;
+  --border: #dce0e6;
+  --muted: #585e69;
+}
+header {
+  background: white;
+  border-color: var(--border);
+}
+.header-inner {
+  height: 96px;
+}
+.header-inner .brand-logo-slot {
+  width: 138px;
+}
+.account-link {
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--green);
+  color: white;
+  font-weight: 650;
+}
+.account-link:hover,
+.button:hover {
+  background: #a9101e;
+  color: white;
+}
+.mobile-toggle {
+  color: var(--green);
+}
+.button {
+  border-radius: 9px;
+  font-weight: 650;
+}
+footer {
+  background: #eef0f3;
+  border-color: var(--border);
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.smash-hero {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  margin-top: 20px;
+  padding: clamp(24px, 5vw, 64px);
+  border-radius: 21px;
+  background: radial-gradient(ellipse at 87% 35%, #353944, #171a22 74%);
+  color: white;
+}
+.smash-hero::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 5% 0 0 27%;
+  background: url("/hero-court.svg") right bottom / auto 100% no-repeat;
+  opacity: 0.9;
+  mask-image: linear-gradient(90deg, transparent, black 44%);
+}
+.smash-hero-copy {
+  max-width: 700px;
+}
+.smash-hero h1 {
+  font-size: clamp(2.1rem, 5.2vw, 4.65rem);
+  font-weight: 850;
+  line-height: 1.03;
+  letter-spacing: -0.042em;
+  text-transform: uppercase;
+  text-wrap: balance;
+  margin-bottom: 14px;
+}
+.smash-hero h1 em {
+  color: #ff4050;
+  font-style: normal;
+}
+.smash-hero p {
+  max-width: 430px;
+  margin-bottom: 23px;
+  color: #edf0f5;
+  font-size: clamp(0.95rem, 1.65vw, 1.2rem);
+  line-height: 1.4;
+}
+.smash-hero .button {
+  background: #dc1426;
+  font-size: 0.95rem;
+}
+.smash-hero .button:hover {
+  background: #af0f20;
+}
+.schedule-preview {
+  margin-top: 14px;
+  --board-ink: #f9fafc;
+  --board-muted: #c6cbd6;
+  --board-soft: #3c414e;
+  --board-stroke: #727887;
+  --board-fill: #1d2029;
+}
+.schedule-page {
+  --board-ink: #141519;
+  --board-muted: #585e69;
+  --board-soft: #eef0f4;
+  --board-stroke: #dce0e6;
+  --board-fill: white;
+}
+.schedule-page > h1 {
+  text-align: center;
+  font-weight: 780;
+  letter-spacing: -0.035em;
+}
+.booking-board {
+  background: var(--board-fill);
+  color: var(--board-ink);
+  padding: clamp(14px, 3vw, 32px);
+  border: 1px solid var(--board-stroke);
+  border-radius: 21px;
+}
+.venue-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.venue-pills button,
+.calendar-actions button,
+.calendar-days button {
+  background: transparent;
+  color: inherit;
+  border: 1px solid transparent;
+}
+.venue-pills button {
+  border-radius: 999px;
+  padding: 7px 12px;
+  background: var(--board-soft);
+  font-size: 0.82rem;
+}
+.venue-pills button[aria-pressed="true"] {
+  border-color: var(--board-stroke);
+  background: transparent;
+}
+.schedule-filters select {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin-top: 4px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--board-soft);
+  color: var(--board-ink);
+  padding: 9px 10px;
+}
+.schedule-venue select {
+  margin: 0 0 12px;
+  min-height: 46px;
+}
+.schedule-filter-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.schedule-filter-row label {
+  font-size: 0.81rem;
+  min-width: 0;
+}
+.calendar-heading,
+.calendar-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.calendar-heading {
+  justify-content: space-between;
+  margin-top: 18px;
+}
+.calendar-heading strong {
+  text-transform: capitalize;
+}
+.calendar-actions button {
+  min-height: 36px;
+  min-width: 35px;
+  border-radius: 999px;
+  font-size: 1.3rem;
+}
+.calendar-actions .calendar-all {
+  font-size: 0.76rem;
+  padding-inline: 8px;
+}
+.calendar-all[aria-pressed="true"],
+.calendar-actions button:hover:not(:disabled) {
+  background: var(--board-soft);
+}
+.calendar-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  padding: 5px 0 12px;
+}
+.calendar-days button {
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  padding: 6px 0;
+  border-radius: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.calendar-days button span {
+  text-transform: uppercase;
+  font-size: 0.7rem;
+}
+.calendar-days button strong {
+  font-size: 1.25rem;
+}
+.calendar-days button i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+}
+.calendar-days button i.has-sessions {
+  background: currentColor;
+}
+.calendar-days button:disabled {
+  opacity: 0.4;
+}
+.calendar-days button:hover:not(:disabled) {
+  background: var(--board-soft);
+}
+.calendar-days button[aria-pressed="true"],
+.calendar-days button[aria-pressed="true"]:hover {
+  background: var(--green);
+  color: white;
+}
+.schedule-note {
+  margin: 0 0 10px;
+  font-size: 0.78rem;
+  color: var(--board-muted);
+}
+.booking-list {
+  border: 1px solid var(--border);
+  background: white;
+  border-radius: 14px;
+  overflow: clip;
+}
+.booking-card {
+  display: grid;
+  grid-template-columns: minmax(75px, 0.55fr) minmax(0, 2fr) minmax(
+      135px,
+      0.8fr
+    );
+  column-gap: 18px;
+  padding: 17px;
+  color: #141519;
+}
+.booking-card + .booking-card {
+  border-top: 1px solid var(--border);
+}
+.booking-card-time,
+.booking-card-action {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.booking-card-time > time {
+  font-size: 1.35rem;
+  font-weight: 800;
+}
+.booking-card-time > span,
+.booking-card-details p {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.booking-card-details {
+  overflow-wrap: anywhere;
+}
+.booking-card-details h3 {
+  font-size: 1rem;
+  font-weight: 750;
+  margin: 0 0 3px;
+  letter-spacing: 0;
+}
+.booking-card-details p {
+  margin: 0 0 2px;
+}
+.booking-card-details .booking-card-venue {
+  color: #252831;
+  font-weight: 650;
+}
+.booking-card-action {
+  grid-template-columns: 1fr;
+  justify-items: end;
+}
+.booking-card-action > strong {
+  color: #a71322;
+  font-size: 1.15rem;
+}
+.booking-card-seats {
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #eef0f4;
+  font-size: 0.73rem;
+  white-space: nowrap;
+}
+.booking-card-seats[data-few="true"] {
+  background: #fae7ea;
+  color: #a71322;
+}
+.booking-card-action .button {
+  margin-top: 3px;
+  padding: 9px 12px;
+  justify-content: center;
+}
+.schedule-preview .empty {
+  background: var(--board-soft);
+  color: var(--board-ink);
+}
+.schedule-more {
+  display: inline-block;
+  color: white;
+  margin-top: 14px;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+  font-size: 0.85rem;
+}
+.schedule-more:hover {
+  color: #ff8994;
+}
+@media (max-width: 800px) {
+  .header-inner {
+    height: 80px;
+    gap: 12px;
+  }
+  .header-inner .brand {
+    margin-right: auto;
+  }
+  .header-inner nav.opened {
+    top: 80px;
+    background: white;
+  }
+}
+@media (max-width: 560px) {
+  .header-inner .brand-logo-slot {
+    width: 111px;
+  }
+  .account-link {
+    padding: 8px 12px;
+  }
+  .smash-hero,
+  .booking-board {
+    border-radius: 16px;
+  }
+  .smash-hero {
+    margin-top: 13px;
+    padding: 21px 17px;
+  }
+  .smash-hero::before {
+    inset: 13% -12% 0 10%;
+    opacity: 0.65;
+  }
+  .smash-hero h1 {
+    font-size: clamp(1.65rem, 7.2vw, 2.45rem);
+    text-wrap: wrap;
+  }
+  .smash-hero p {
+    max-width: 265px;
+  }
+  .schedule-page > h1 {
+    font-size: 2rem;
+  }
+  .schedule-filter-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .schedule-filter-row label:nth-child(2) {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .booking-card {
+    grid-template-columns: 53px minmax(0, 1fr);
+    gap: 10px;
+    padding: 12px;
+  }
+  .booking-card-time > time {
+    font-size: 1.05rem;
+  }
+  .booking-card-time > span {
+    font-size: 0.73rem;
+  }
+  .booking-card-action {
+    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    justify-items: start;
+  }
+  .booking-card-action .button {
+    grid-column: 1 / -1;
+    width: 100%;
+    margin: 0;
+  }
+}
