@@ -59,13 +59,8 @@ test("coach names, biographies and links fit without overlapping", async ({
       const contacts = await links.boundingBox();
       expect(name && bio && contacts).toBeTruthy();
       if (!name || !bio || !contacts) continue;
-      if (width <= 800) {
-        expect(name.y + name.height).toBeLessThanOrEqual(bio.y);
-        expect(bio.y + bio.height).toBeLessThanOrEqual(contacts.y);
-      } else {
-        expect(name.x + name.width).toBeLessThanOrEqual(bio.x);
-        expect(bio.x + bio.width).toBeLessThanOrEqual(contacts.x);
-      }
+      expect(name.y + name.height).toBeLessThanOrEqual(bio.y);
+      expect(bio.y + bio.height).toBeLessThanOrEqual(contacts.y);
       await expect(links.getByRole("link")).toHaveCount(3);
     }
     expect(

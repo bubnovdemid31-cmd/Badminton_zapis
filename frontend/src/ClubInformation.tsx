@@ -26,6 +26,9 @@ export function ClubPrices({ data }: { data: PublicData }) {
               {p.priceFrom ? "от " : ""}
               {money(p.price)}
             </strong>
+            <span className="price-link">
+              Расписание <span aria-hidden="true">↗</span>
+            </span>
           </a>
         );
       })}

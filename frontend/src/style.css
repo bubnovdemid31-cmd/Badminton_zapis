@@ -2861,7 +2861,7 @@ h2 {
   margin-bottom: 0;
 }
 
-/* Shared court markings and surfaces for the club and management pages. */
+/* Layout and interaction refinements. */
 .container {
   width: min(1480px, calc(100% - clamp(32px, 7vw, 112px)));
 }
@@ -2879,41 +2879,6 @@ h2 {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   min-height: 0;
   aspect-ratio: 4.35 / 1;
-}
-.court-page-title {
-  --court-mark: min(40%, 450px);
-  display: grid;
-  align-content: center;
-  max-width: none;
-  min-height: clamp(105px, 13vw, 180px);
-  padding: clamp(16px, 3vw, 38px);
-  padding-right: calc(var(--court-mark) + clamp(16px, 3vw, 40px));
-  margin-bottom: clamp(22px, 3vw, 40px);
-  border-block: 1px solid var(--border);
-  border-left: 4px solid var(--green);
-  overflow-wrap: anywhere;
-  background: #fafafa url("/hero-court.svg") right clamp(8px, 2vw, 24px)
-    center / var(--court-mark) auto no-repeat;
-}
-.court-page-title h1,
-.court-page-title p:last-child {
-  margin-bottom: 0;
-}
-.court-page-title p {
-  margin-top: 10px;
-}
-.section-head > .court-page-title {
-  flex: 1 1 28rem;
-  min-width: 0;
-  margin-bottom: 0;
-}
-.admin > .court-page-title,
-.auth-form .court-page-title {
-  --court-mark: min(32%, 350px);
-}
-.auth-form .court-page-title {
-  padding-left: 14px;
-  min-height: 88px;
 }
 .schedule-preview > h2,
 .section-head > h2,
@@ -2949,46 +2914,6 @@ h2 {
 }
 .schedule-card-list {
   overflow: visible;
-}
-.club-prices .format-card {
-  position: relative;
-  padding-inline: clamp(14px, 3vw, 30px);
-  border-left: 3px solid var(--green);
-}
-.coaches-grid {
-  gap: 14px;
-  border-top: 0;
-}
-.coach {
-  padding: clamp(14px, 2.4vw, 28px);
-  border: 1px solid var(--border);
-  border-left: 3px solid var(--green);
-}
-.photo-placeholder {
-  grid-template-rows: 1fr auto;
-  gap: 8px;
-  padding: 14px;
-  background: #f7f7f7;
-  border: 1px solid var(--border);
-}
-.photo-placeholder::before {
-  content: "";
-  width: 100%;
-  height: 100%;
-  min-height: 36px;
-  background: url("/hero-court.svg") center / contain no-repeat;
-}
-.photo-placeholder span {
-  font-size: 0.82rem;
-}
-.coach-links a:last-child,
-.venue a {
-  color: var(--green);
-  text-underline-offset: 0.24em;
-}
-.venue,
-.stats article {
-  border-top: 2px solid var(--green);
 }
 .booking-row {
   border-left: 2px solid var(--green);
@@ -3030,17 +2955,333 @@ footer {
     min-height: 100px;
     aspect-ratio: 3.4 / 1;
   }
-  .court-page-title {
-    --court-mark: 28%;
-    background-position: right 6px center;
-  }
-  .court-page-title h1 {
-    font-size: clamp(1.7rem, 6vw, 2.15rem);
-  }
-  .auth-form .court-page-title {
-    --court-mark: 26%;
-  }
   .booking-card {
     grid-template-columns: 61px minmax(0, 1fr);
+  }
+}
+
+/* Club pages */
+:root {
+  --surface: #f5f4f2;
+  --ink: #171717;
+}
+main > .section:not(.admin) {
+  padding-block: clamp(30px, 5vw, 64px);
+}
+main > .section:not(.admin):not(.auth-layout),
+.court-hero,
+.schedule-preview {
+  max-width: 1280px;
+}
+.site-page-title {
+  max-width: none;
+  margin-bottom: clamp(22px, 3vw, 36px);
+  padding-block: 0 16px;
+  border-bottom: 1px solid var(--border);
+}
+.site-page-title h1 {
+  margin-bottom: 0;
+  overflow-wrap: anywhere;
+}
+.site-page-title p {
+  margin: 8px 0 0;
+  color: var(--muted);
+}
+.section-head > .site-page-title {
+  flex: 1 1 26rem;
+  min-width: 0;
+  margin-bottom: 0;
+}
+.schedule-page .site-page-title,
+.contacts-page .site-page-title {
+  padding: clamp(18px, 4vw, 40px);
+  background: var(--ink);
+  color: white;
+  border: 0;
+}
+.schedule-page .site-page-title {
+  margin-bottom: 16px;
+}
+.auth-form .site-page-title {
+  margin-bottom: 20px;
+}
+.court-hero {
+  padding-block: clamp(32px, 5vw, 62px);
+}
+main > .section.home-venues {
+  padding-top: 20px;
+}
+.section-head {
+  gap: 12px 24px;
+}
+.section-head > h2,
+.schedule-preview > h2,
+.space-top:is(h2) {
+  border: 0;
+  padding-left: 0;
+}
+.club-prices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+  border: 0;
+  gap: 16px;
+}
+.club-prices .format-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: start;
+  align-items: start;
+  gap: 10px 20px;
+  padding: clamp(18px, 3vw, 28px);
+  background: var(--surface) !important;
+  border: 1px solid var(--border);
+  color: var(--ink);
+}
+.club-prices .format-card:hover {
+  border-color: var(--green);
+  background: #fff !important;
+}
+.club-prices .format-card h3 {
+  grid-column: 1;
+  font-size: clamp(1.05rem, 2vw, 1.5rem);
+}
+.club-prices .format-card p {
+  grid-column: 1;
+  font-size: 0.9rem;
+  max-width: none;
+}
+.club-prices .club-price {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  text-align: right;
+  font-size: clamp(1.35rem, 3vw, 2.45rem);
+  font-weight: 780;
+  color: var(--green);
+  margin: 0;
+}
+.price-link {
+  grid-column: 1 / -1;
+  margin-top: 5px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.84rem;
+  font-weight: 650;
+}
+.training-kit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  margin-top: 18px;
+  color: white;
+  background: var(--ink);
+}
+.training-kit img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-height: 430px;
+  object-fit: cover;
+}
+.training-kit-copy {
+  align-self: center;
+  padding: clamp(18px, 4vw, 48px);
+}
+.training-kit-copy ul,
+.about-copy ul {
+  padding-left: 1.2em;
+  line-height: 1.65;
+}
+.training-kit-copy li::marker,
+.about-copy li::marker {
+  color: #ee3844;
+}
+.training-kit-copy p {
+  max-width: 45ch;
+  color: #dedede;
+}
+.coaches-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  border: 0;
+}
+.coach {
+  display: grid;
+  grid-template-columns: clamp(100px, 11vw, 152px) minmax(0, 1fr);
+  gap: clamp(12px, 2vw, 22px);
+  padding: clamp(14px, 2.4vw, 26px);
+  border: 1px solid var(--border);
+}
+.coach .photo-placeholder,
+.venue .photo-placeholder {
+  margin: 0;
+}
+.photo-placeholder {
+  aspect-ratio: 1;
+  place-items: center;
+  border: 1px dashed #b4b1ad;
+  padding: 12px;
+  background: var(--surface);
+}
+.photo-placeholder span {
+  font-size: 0.8rem;
+}
+.coach-content h3,
+.coach-content p {
+  margin-bottom: 10px;
+}
+.coach-content p {
+  font-size: 0.84rem;
+}
+.coach-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  font-size: 0.8rem;
+}
+.coach-links a {
+  border: 1px solid var(--border);
+  padding: 6px 8px;
+  text-decoration: none;
+}
+.coach-links a:last-child,
+.venue a {
+  color: var(--green);
+  font-weight: 650;
+}
+.about-banner,
+.contact-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 0.8fr);
+  align-items: stretch;
+  gap: 16px;
+}
+.about-banner .photo-placeholder,
+.contact-grid .photo-placeholder {
+  max-width: 100%;
+  align-self: center;
+}
+.about-copy,
+.contact-card,
+.club-achievement {
+  padding: clamp(18px, 4vw, 44px);
+  background: var(--surface);
+}
+.about-copy p,
+.about-copy ul {
+  max-width: 65ch;
+}
+.club-achievement {
+  margin-top: 16px;
+  background: var(--ink);
+  color: white;
+}
+.club-achievement p,
+.contact-card p:last-child {
+  margin-bottom: 0;
+}
+.contact-phone {
+  margin-bottom: 6px;
+  font-size: clamp(1.25rem, 3.2vw, 2.25rem);
+  font-weight: 750;
+  overflow-wrap: anywhere;
+}
+.contact-card a {
+  overflow-wrap: anywhere;
+}
+.venues-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+.venue {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(80px, 126px) minmax(0, 1fr);
+  align-items: center;
+  border-top: 2px solid var(--green);
+}
+.venue-content,
+.venue-content a {
+  overflow-wrap: anywhere;
+}
+.venue-content p,
+.venue-content h3 {
+  margin-bottom: 8px;
+}
+.club-faq details + details {
+  margin-top: 6px;
+}
+.club-faq summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+.club-faq p {
+  margin-bottom: 0;
+}
+.weekly-table {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  border-top: 0;
+}
+.weekly-day {
+  display: block;
+  padding: 0;
+  border: 1px solid var(--border);
+}
+.weekly-day h3 {
+  margin: 0;
+  padding: 11px 14px;
+  background: var(--surface);
+  text-transform: none;
+}
+.weekly-slot {
+  grid-template-columns: 1fr;
+  padding: 10px 14px;
+  gap: 4px;
+  border-top: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+.weekly-slot > strong {
+  color: var(--green);
+  font-weight: 700;
+}
+.weekly-trainer {
+  grid-column: auto;
+  text-align: left;
+}
+@media (max-width: 900px) {
+  .weekly-table {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  .coaches-grid,
+  .training-kit,
+  .about-banner,
+  .contact-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .training-kit img {
+    height: auto;
+    max-height: 250px;
+  }
+  .about-banner .photo-placeholder,
+  .contact-grid .photo-placeholder {
+    max-width: 240px;
+  }
+}
+@media (max-width: 540px) {
+  .venues-grid,
+  .weekly-table {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 370px) {
+  .coach {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

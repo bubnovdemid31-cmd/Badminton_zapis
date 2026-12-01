@@ -164,23 +164,37 @@ export function App() {
         )}
         {p === "/" && <Home data={data} book={book} />}
         {p === "/trainings" && (
-          <section className="container section">
+          <section className="container section training-page">
             <PageTitle title="Тренировки" />
             <ClubPrices data={data} />
-            <div className="panel">
-              <h2>Что взять на тренировку</h2>
-              <p>
-                Спортивную форму, чистую обувь для зала и воду. Наличие ракетки
-                и условия проката уточните у администратора до визита.
-              </p>
-              <a className="button" href="#/schedule">
-                Выбрать занятие ↗
-              </a>
-            </div>
+            <section className="training-kit">
+              <img
+                src="/badminton-kit.webp"
+                alt=""
+                width={900}
+                height={600}
+                loading="lazy"
+              />
+              <div className="training-kit-copy">
+                <h2>Что взять на тренировку</h2>
+                <ul>
+                  <li>Спортивную форму</li>
+                  <li>Чистую обувь для зала</li>
+                  <li>Воду</li>
+                </ul>
+                <p>
+                  Наличие ракетки и условия проката уточните у администратора до
+                  визита.
+                </p>
+                <a className="button" href="#/schedule">
+                  Выбрать занятие ↗
+                </a>
+              </div>
+            </section>
           </section>
         )}
         {p === "/coaches" && (
-          <section className="container section">
+          <section className="container section coaches-page">
             <PageTitle title="Тренеры" />
             <Coaches data={data} />
           </section>
@@ -195,11 +209,10 @@ export function App() {
           />
         )}
         {p === "/about" && (
-          <section className="container section">
+          <section className="container section about-page">
             <PageTitle title="О клубе" />
             <div className="about-banner">
-              <PhotoPlaceholder label="Фото команды VladSmashClub" />
-              <div>
+              <div className="about-copy">
                 <h2>{club.name}</h2>
                 <p>
                   VladSmashClub — первый бадминтонный клуб Владивостока. Здесь
@@ -213,15 +226,20 @@ export function App() {
                   <li>Удобное расположение залов и гибкое расписание</li>
                   <li>Онлайн-запись на тренировки</li>
                 </ul>
-                <h3>Достижения</h3>
-                <p>
-                  Победители командного чемпионата Приморского края 2025 года в
-                  категориях Б3 и Б2.
-                </p>
               </div>
+              <PhotoPlaceholder label="Фото команды VladSmashClub" />
             </div>
+            <section className="club-achievement">
+              <h2>Достижения</h2>
+              <p>
+                Победители командного чемпионата Приморского края 2025 года в
+                категориях Б3 и Б2.
+              </p>
+            </section>
+            <h2 className="space-top">Наши площадки</h2>
+            <Venues data={data} />
             {!!club.faq?.length && (
-              <section className="space-top">
+              <section className="space-top club-faq">
                 <h2>Частые вопросы</h2>
                 {club.faq.map(({ question, answer }, index) => (
                   <details className="panel" key={index}>
@@ -231,30 +249,31 @@ export function App() {
                 ))}
               </section>
             )}
-            <h2 className="space-top">Наши площадки</h2>
-            <Venues data={data} />
           </section>
         )}
         {p === "/contacts" && (
-          <section className="container section">
+          <section className="container section contacts-page">
             <PageTitle title="Контакты клуба" />
             <div className="contact-grid">
-              <div className="panel">
-                <span className="eyebrow">АДМИНИСТРАТОР</span>
-                <h2>{club.phone}</h2>
+              <div className="contact-card">
+                <h2>Администратор</h2>
+                <p className="contact-phone">{club.phone}</p>
                 {club.email && (
                   <a href={"mailto:" + club.email}>{club.email}</a>
                 )}
                 <p>{club.address}</p>
-                <p className="muted">Время клуба: {club.timezone}</p>
-                <a href="#/coaches">Телефоны и Telegram тренеров</a>
+                <p className="muted small">Время клуба: {club.timezone}</p>
                 <p>
                   Администратор пополняет депозит и отвечает на вопросы о записи
                   и возвратах.
                 </p>
+                <a className="text-link" href="#/coaches">
+                  Телефоны и Telegram тренеров ↗
+                </a>
               </div>
               <PhotoPlaceholder label="Фото входа в клуб" />
             </div>
+            <h2 className="space-top">Площадки</h2>
             <Venues data={data} />
           </section>
         )}
@@ -411,17 +430,19 @@ function Coaches({ data }: { data: PublicData }) {
     <div className="coaches-grid">
       {data.trainers.map((t) => (
         <article className="coach" key={t.id}>
-          <div>
-            <PhotoPlaceholder label={`Фото тренера — ${t.name}`} />
+          <PhotoPlaceholder label={`Фото тренера — ${t.name}`} />
+          <div className="coach-content">
             <h3>{t.name}</h3>
-          </div>
-          <p className="multiline">{t.bio}</p>
-          <div className="coach-links">
-            {t.phone && (
-              <a href={"tel:" + t.phone.replace(/[^+\d]/g, "")}>{t.phone}</a>
-            )}
-            {t.telegram && <a href={"https://t.me/" + t.telegram}>Telegram</a>}
-            <a href={"#/schedule?trainer=" + t.id}>Тренировки тренера ↗</a>
+            <p className="multiline">{t.bio}</p>
+            <div className="coach-links">
+              {t.phone && (
+                <a href={"tel:" + t.phone.replace(/[^+\d]/g, "")}>{t.phone}</a>
+              )}
+              {t.telegram && (
+                <a href={"https://t.me/" + t.telegram}>Telegram</a>
+              )}
+              <a href={"#/schedule?trainer=" + t.id}>Тренировки тренера ↗</a>
+            </div>
           </div>
         </article>
       ))}
@@ -436,10 +457,14 @@ function Venues({ data }: { data: PublicData }) {
       {data.venues.map((v) => (
         <article className="panel venue" key={v.id}>
           <PhotoPlaceholder label={`Фото зала — ${v.name}`} />
-          <h3>{v.name}</h3>
-          <p>{v.address}</p>
-          <p className="muted">{v.courts.map((c) => c.name).join(" · ")}</p>
-          <a href={"#/schedule?venue=" + v.id}>Расписание площадки ↗</a>
+          <div className="venue-content">
+            <h3>{v.name}</h3>
+            <p>{v.address}</p>
+            {!!v.courts.length && (
+              <p className="muted">{v.courts.map((c) => c.name).join(" · ")}</p>
+            )}
+            <a href={"#/schedule?venue=" + v.id}>Расписание площадки ↗</a>
+          </div>
         </article>
       ))}
     </div>
@@ -488,6 +513,15 @@ function Home({
           </a>
         </div>
         <Coaches data={data} />
+      </section>
+      <section className="container section home-venues">
+        <div className="section-head">
+          <h2>Площадки</h2>
+          <a className="text-link" href="#/contacts">
+            Контакты ↗
+          </a>
+        </div>
+        <Venues data={data} />
       </section>
     </>
   );
