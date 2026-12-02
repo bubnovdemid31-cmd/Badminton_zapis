@@ -3285,3 +3285,34 @@ main > .section.home-venues {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Smaller section headings and club directory details. */
+.page-title h1,
+.schedule-page .page-title h1 {
+  font-size: clamp(1.65rem, 3.25vw, 2.45rem);
+  line-height: 1.14;
+}
+.court-hero h1 {
+  font-size: clamp(1.8rem, 3.35vw, 3.25rem);
+  line-height: 1.08;
+}
+main h2 {
+  font-size: clamp(1.25rem, 2.5vw, 1.8rem);
+}
+.coach-role {
+  display: inline-block;
+  margin-bottom: 10px;
+  padding: 3px 8px;
+  color: #a4111c;
+  background: #fae7e9;
+  font-size: 0.75rem;
+  font-weight: 650;
+}
+.venue-map-link {
+  color: var(--green);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.venue-map-link:hover {
+  color: #9d131e;
+}

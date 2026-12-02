@@ -12,7 +12,37 @@ import {
   time,
   type Session,
   type Club,
+  type Venue,
 } from "./types";
+const venueMapUrls: Readonly<Record<string, string>> = {
+  "club-youth": "https://2gis.ru/vladivostok/geo/3518965490049488",
+  "club-dynamo-sporta": "https://2gis.ru/vladivostok/geo/70000001029152640",
+};
+
+export function VenueAddress({
+  venue,
+}: {
+  venue: Pick<Venue, "id" | "name" | "address">;
+}) {
+  const href = venueMapUrls[venue.id];
+  if (!href) return venue.address;
+  const label =
+    venue.address && venue.address !== "Адрес уточняется"
+      ? venue.address + " · 2ГИС"
+      : "Адрес в 2ГИС";
+  return (
+    <a
+      className="venue-map-link"
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={label + " — " + venue.name}
+    >
+      {label} <span aria-hidden="true">↗</span>
+    </a>
+  );
+}
+
 export function PageTitle({ title, text }: { title: string; text?: string }) {
   return (
     <div className="page-title site-page-title">
@@ -239,7 +269,9 @@ export function SessionCard({
         <p className="booking-card-venue">
           {s.court.venue.name} · {s.court.name}
         </p>
-        <p>{s.court.venue.address}</p>
+        <p>
+          <VenueAddress venue={s.court.venue} />
+        </p>
       </div>
       <div className="booking-card-action">
         <strong>{sessionPrice(s)}</strong>

@@ -19,6 +19,7 @@ import {
   Field,
   Empty,
   PageTitle,
+  VenueAddress,
 } from "./components";
 import { Account } from "./Account";
 import { Admin } from "./Admin";
@@ -355,7 +356,9 @@ export function App() {
             {selected.trainer.name} · {selected.court.venue.name},{" "}
             {selected.court.name}
           </p>
-          <p>{selected.court.venue.address}</p>
+          <p>
+            <VenueAddress venue={selected.court.venue} />
+          </p>
           <p>
             {selected.allowedLevels?.length
               ? selected.allowedLevels.map(({ level }) => level.name).join(", ")
@@ -425,14 +428,34 @@ function PhotoPlaceholder({ label }: { label: string }) {
   );
 }
 
+const coachOrder = new Map([
+  ["club-darya-t", "Главный тренер"],
+  ["club-polina-t", "Главный тренер"],
+  ["club-georgy-b", ""],
+  ["club-polina-d", ""],
+]);
+
 function Coaches({ data }: { data: PublicData }) {
-  return data.trainers.length ? (
+  const trainersById = new Map(
+    data.trainers.map((trainer) => [trainer.id, trainer]),
+  );
+  const trainers = [
+    ...[...coachOrder.keys()].flatMap((id) => {
+      const trainer = trainersById.get(id);
+      return trainer ? [trainer] : [];
+    }),
+    ...data.trainers.filter((trainer) => !coachOrder.has(trainer.id)),
+  ];
+  return trainers.length ? (
     <div className="coaches-grid">
-      {data.trainers.map((t) => (
+      {trainers.map((t) => (
         <article className="coach" key={t.id}>
           <PhotoPlaceholder label={`Фото тренера — ${t.name}`} />
           <div className="coach-content">
             <h3>{t.name}</h3>
+            {coachOrder.get(t.id) && (
+              <span className="coach-role">{coachOrder.get(t.id)}</span>
+            )}
             <p className="multiline">{t.bio}</p>
             <div className="coach-links">
               {t.phone && (
@@ -459,7 +482,9 @@ function Venues({ data }: { data: PublicData }) {
           <PhotoPlaceholder label={`Фото зала — ${v.name}`} />
           <div className="venue-content">
             <h3>{v.name}</h3>
-            <p>{v.address}</p>
+            <p>
+              <VenueAddress venue={v} />
+            </p>
             {!!v.courts.length && (
               <p className="muted">{v.courts.map((c) => c.name).join(" · ")}</p>
             )}
