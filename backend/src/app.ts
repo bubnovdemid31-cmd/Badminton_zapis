@@ -84,6 +84,15 @@ const publicUser = {
   experience: true,
   emailNotifications: true,
 } as const;
+const publishTrainer = <T extends { name: string; displayName: string }>(
+  trainer: T,
+) => ({ ...trainer, name: trainer.displayName || trainer.name });
+const publishSession = <
+  T extends { trainer: { name: string; displayName: string } },
+>(
+  session: T,
+) => ({ ...session, trainer: publishTrainer(session.trainer) });
+
 const sessionInclude = {
   customFormat: true,
   trainer: true,
@@ -342,7 +351,7 @@ app.get("/api/public", async (_req, res) => {
   ]);
   res.json({
     club: { ...club, siteContent: getSiteContent(club.siteContent) },
-    trainers,
+    trainers: trainers.map(publishTrainer),
     venues,
     trainingFormats,
   });
@@ -398,18 +407,22 @@ app.get("/api/sessions", async (req, res) => {
     orderBy: { startsAt: "asc" },
     take: 300,
   });
-  res.json(sessions);
+  res.json(sessions.map(publishSession));
 });
 app.use("/api/account", auth);
-app.get("/api/account/bookings", async (req, res) =>
+app.get("/api/account/bookings", async (req, res) => {
+  const bookings = await db.booking.findMany({
+    where: privateBookingWhere({ id: req.actor!.id, role: "CLIENT" }),
+    include: bookingInclude,
+    orderBy: { createdAt: "desc" },
+  });
   res.json(
-    await db.booking.findMany({
-      where: privateBookingWhere({ id: req.actor!.id, role: "CLIENT" }),
-      include: bookingInclude,
-      orderBy: { createdAt: "desc" },
-    }),
-  ),
-);
+    bookings.map((item) => ({
+      ...item,
+      session: publishSession(item.session),
+    })),
+  );
+});
 app.get("/api/account/bookings/:id", async (req, res) =>
   res.json(await getBooking(req.actor!, String(req.params.id))),
 );
@@ -837,6 +850,7 @@ app.get("/api/admin/resources", async (_req, res) => {
 });
 const trainerInput = z.object({
   photoUrl: assetUrl.optional(),
+  displayName: z.string().trim().max(80).optional(),
   name: z.string().trim().min(2).max(100),
   bio: z.string().trim().min(10).max(2000),
   phone: z
@@ -934,6 +948,7 @@ app.patch("/api/admin/settings", async (req, res) => {
           return false;
         }
       }, "Неизвестный часовой пояс"),
+      contactName: z.string().trim().max(100).optional(),
       phone: z.string().max(100),
       email: z.union([z.email(), z.literal("")]),
       address: z.string().max(300),

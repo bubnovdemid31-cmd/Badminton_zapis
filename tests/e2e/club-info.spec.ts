@@ -32,11 +32,16 @@ test("confirmed rates, capacities and weekly coaches are visible", async ({
   await expect(days).toHaveCount(6);
   await expect(days.filter({ hasText: "Четверг" })).toHaveCount(0);
   const monday = days.filter({ hasText: "Понедельник" });
-  await expect(monday).toContainText("Полина Тимофеева");
-  await expect(monday).toContainText("Дарья Трушникова");
+  await expect(monday.locator(".weekly-trainer")).toHaveText([
+    "Полина",
+    "Дарья",
+  ]);
   await expect(monday).toContainText("20:00–21:30");
   const saturday = days.filter({ hasText: "Суббота" });
-  await expect(saturday).toContainText("Полина Дерюгина");
+  await expect(saturday.locator(".weekly-trainer")).toHaveText([
+    "Полина",
+    "Полина",
+  ]);
   await expect(saturday).toContainText("Б3");
   await expect(page.locator("body")).toHaveJSProperty(
     "scrollWidth",
@@ -50,6 +55,27 @@ test("coach names, biographies and links fit without overlapping", async ({
   await page.goto("/#/coaches");
   const coaches = page.locator(".coach");
   await expect(coaches).toHaveCount(4);
+  await expect(coaches.getByRole("heading")).toHaveText([
+    "Дарья",
+    "Полина",
+    "Георгий",
+    "Полина",
+  ]);
+  const portraits = coaches.locator("img");
+  await expect(portraits).toHaveCount(2);
+  for (const [index, path] of [
+    "/trainers/darya.webp",
+    "/trainers/polina-t.webp",
+  ].entries()) {
+    const portrait = portraits.nth(index);
+    await expect(portrait).toHaveAttribute("src", path);
+    await portrait.scrollIntoViewIfNeeded();
+    await expect
+      .poll(() =>
+        portrait.evaluate((element: HTMLImageElement) => element.naturalWidth),
+      )
+      .toBeGreaterThan(0);
+  }
   for (const width of [390, 800, 825, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     for (const coach of await coaches.all()) {
@@ -69,4 +95,12 @@ test("coach names, biographies and links fit without overlapping", async ({
         .evaluate((body) => body.scrollWidth - body.clientWidth),
     ).toBe(0);
   }
+  await page.goto("/#/contacts");
+  const administrator = page.locator(".contact-card");
+  await expect(
+    administrator.getByText("Полина", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    administrator.getByRole("link", { name: "+7 966 285 46 08" }),
+  ).toHaveAttribute("href", "tel:+79662854608");
 });

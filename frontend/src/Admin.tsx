@@ -739,6 +739,12 @@ export function Admin({
                   name="timezone"
                   value={data.club.timezone}
                 />
+                <Field
+                  label="Имя администратора для контактов"
+                  name="contactName"
+                  value={data.club.contactName}
+                  required={false}
+                />
                 <Field label="Телефон" name="phone" value={data.club.phone} />
                 <Field
                   label="Email"
@@ -1433,6 +1439,14 @@ function ResourceForm({
       }}
     >
       <Field label="Название / имя" name="name" value={item?.name} />
+      {kind === "trainer" && (
+        <Field
+          label="Имя на сайте"
+          name="displayName"
+          value={(item as Trainer)?.displayName}
+          required={false}
+        />
+      )}
       {kind === "trainer" && (
         <label>
           О тренере

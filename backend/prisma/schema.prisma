@@ -53,6 +53,7 @@ model User {
 model Trainer {
   id String @id @default(cuid())
   name String
+  displayName String @default("")
   phone String @default("")
   telegram String @default("")
   bio String
@@ -140,6 +141,7 @@ model Settings {
   id String @id @default("club")
   name String @default("VladSmashClub")
   timezone String @default("Asia/Vladivostok")
+  contactName String @default("Полина")
   phone String @default("Контактный телефон пока не указан")
   email String @default("")
   address String @default("Адрес уточняется")

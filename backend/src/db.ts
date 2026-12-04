@@ -89,7 +89,7 @@ export async function settings(tx: Tx | PrismaClient = db) {
   return tx.settings.upsert({
     where: { id: "club" },
     update: {},
-    create: { id: "club", publicInfo: clubInfo },
+    create: { id: "club", publicInfo: clubInfo, phone: "+7 966 285 46 08" },
   });
 }
 export type Actor = { id: string; role: "CLIENT" | "ADMIN" };

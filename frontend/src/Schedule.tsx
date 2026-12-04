@@ -175,7 +175,17 @@ export function Schedule({
     [
       "trainer",
       "Тренер",
-      data.trainers.map((trainer) => [trainer.id, trainer.name]),
+      data.trainers.map((trainer) => {
+        const name = trainer.name;
+        const duplicate = data.trainers.some(
+          (other) => other.id !== trainer.id && other.name === name,
+        );
+        const role =
+          trainer.id === "club-polina-t" || trainer.id === "club-darya-t"
+            ? "главный тренер"
+            : "тренер";
+        return [trainer.id, duplicate ? `${name} · ${role}` : name];
+      }),
     ],
     ["playerLevel", "Уровень", levelOptions],
   ];

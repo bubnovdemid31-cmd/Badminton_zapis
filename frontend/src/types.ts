@@ -17,6 +17,7 @@ export type User = {
 export type Trainer = {
   id: string;
   name: string;
+  displayName?: string;
   bio: string;
   photoUrl?: string;
   phone: string;
@@ -45,6 +46,7 @@ export type FAQEntry = { question: string; answer: string };
 export type Club = {
   faq: FAQEntry[] | null;
   name: string;
+  contactName?: string;
   timezone: string;
   phone: string;
   email: string;

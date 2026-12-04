@@ -3337,3 +3337,9 @@ main h2 {
 .waitlist-button {
   white-space: normal;
 }
+
+.contact-person {
+  margin-bottom: 4px;
+  font-size: 1.05rem;
+  font-weight: 650;
+}

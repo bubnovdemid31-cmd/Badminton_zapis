@@ -273,7 +273,18 @@ export function App() {
             <div className="contact-grid">
               <div className="contact-card">
                 <h2>Администратор</h2>
-                <p className="contact-phone">{club.phone}</p>
+                {club.contactName && (
+                  <p className="contact-person">{club.contactName}</p>
+                )}
+                <p className="contact-phone">
+                  {/^\+?[\d ()-]{7,}$/.test(club.phone) ? (
+                    <a href={"tel:" + club.phone.replace(/[^+\d]/g, "")}>
+                      {club.phone}
+                    </a>
+                  ) : (
+                    club.phone
+                  )}
+                </p>
                 {club.email && (
                   <a href={"mailto:" + club.email}>{club.email}</a>
                 )}
