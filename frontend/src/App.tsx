@@ -481,26 +481,33 @@ function Coaches({ data }: { data: PublicData }) {
   return trainers.length ? (
     <div className="coaches-grid">
       {trainers.map((t) => (
-        <article className="coach" key={t.id}>
-          <PhotoPlaceholder
-            label={`Фото тренера — ${t.name}`}
-            src={t.photoUrl}
-          />
+        <article className="coach" key={t.id} aria-labelledby={"coach-" + t.id}>
+          <div className="coach-portrait">
+            <PhotoPlaceholder
+              label={`Фото тренера — ${t.name}`}
+              src={t.photoUrl}
+            />
+          </div>
           <div className="coach-content">
-            <h3>{t.name}</h3>
-            {coachOrder.get(t.id) && (
-              <span className="coach-role">{coachOrder.get(t.id)}</span>
-            )}
-            <p className="multiline">{t.bio}</p>
-            <div className="coach-links">
-              {t.phone && (
-                <a href={"tel:" + t.phone.replace(/[^+\d]/g, "")}>{t.phone}</a>
+            <div className="coach-heading">
+              <h3 id={"coach-" + t.id}>{t.name}</h3>
+              {coachOrder.get(t.id) && (
+                <span className="coach-role">{coachOrder.get(t.id)}</span>
               )}
-              {t.telegram && (
-                <a href={"https://t.me/" + t.telegram}>Telegram</a>
-              )}
-              <a href={"#/schedule?trainer=" + t.id}>Тренировки тренера ↗</a>
             </div>
+            <p className="coach-bio multiline">{t.bio}</p>
+            <a
+              className="button outline coach-schedule"
+              href={"#/schedule?trainer=" + t.id}
+            >
+              Тренировки тренера <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+          <div className="coach-links">
+            {t.phone && (
+              <a href={"tel:" + t.phone.replace(/[^+\d]/g, "")}>{t.phone}</a>
+            )}
+            {t.telegram && <a href={"https://t.me/" + t.telegram}>Telegram</a>}
           </div>
         </article>
       ))}

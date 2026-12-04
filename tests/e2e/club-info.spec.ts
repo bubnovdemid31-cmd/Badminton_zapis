@@ -76,18 +76,29 @@ test("coach names, biographies and links fit without overlapping", async ({
       )
       .toBeGreaterThan(0);
   }
-  for (const width of [390, 800, 825, 1440]) {
+  for (const width of [320, 390, 600, 800, 825, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     for (const coach of await coaches.all()) {
       const name = await coach.getByRole("heading").boundingBox();
       const bio = await coach.locator("p").boundingBox();
       const links = coach.locator(".coach-links");
       const contacts = await links.boundingBox();
-      expect(name && bio && contacts).toBeTruthy();
-      if (!name || !bio || !contacts) continue;
+      const photo = await coach.locator(".coach-portrait").boundingBox();
+      expect(name && bio && contacts && photo).toBeTruthy();
+      if (!name || !bio || !contacts || !photo) continue;
       expect(name.y + name.height).toBeLessThanOrEqual(bio.y);
-      expect(bio.y + bio.height).toBeLessThanOrEqual(contacts.y);
-      await expect(links.getByRole("link")).toHaveCount(3);
+      expect(photo.x + photo.width).toBeLessThanOrEqual(name.x);
+      expect(photo.y + photo.height).toBeLessThanOrEqual(contacts.y);
+      if (width <= 600) {
+        expect(photo.y + photo.height).toBeLessThanOrEqual(bio.y);
+        expect(bio.y + bio.height).toBeLessThanOrEqual(contacts.y);
+      } else {
+        expect(contacts.x + contacts.width).toBeLessThanOrEqual(bio.x);
+      }
+      await expect(links.getByRole("link")).toHaveCount(2);
+      await expect(
+        coach.getByRole("link", { name: "Тренировки тренера" }),
+      ).toHaveAttribute("href", /^#\/schedule\?trainer=/);
     }
     expect(
       await page

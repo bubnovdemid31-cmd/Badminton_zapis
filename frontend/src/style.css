@@ -3102,20 +3102,33 @@ main > .section.home-venues {
 }
 .coaches-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 1040px;
+  margin-inline: auto;
+  gap: clamp(14px, 2vw, 24px);
   border: 0;
 }
 .coach {
   display: grid;
-  grid-template-columns: clamp(100px, 11vw, 152px) minmax(0, 1fr);
-  gap: clamp(12px, 2vw, 22px);
-  padding: clamp(14px, 2.4vw, 26px);
+  grid-template-columns: clamp(138px, 22vw, 230px) minmax(0, 1fr);
+  grid-template-areas:
+    "portrait profile"
+    "contacts profile";
+  grid-template-rows: auto 1fr;
+  gap: 14px clamp(18px, 4vw, 44px);
+  padding: clamp(16px, 3.2vw, 38px);
   border: 1px solid var(--border);
+}
+.coach-portrait {
+  grid-area: portrait;
+  min-width: 0;
 }
 .coach .photo-placeholder,
 .venue .photo-placeholder {
   margin: 0;
+}
+.coach .photo-placeholder {
+  max-width: none;
 }
 .photo-placeholder {
   aspect-ratio: 1;
@@ -3127,29 +3140,72 @@ main > .section.home-venues {
 .photo-placeholder span {
   font-size: 0.8rem;
 }
-.coach-content h3,
-.coach-content p {
-  margin-bottom: 10px;
+.coach-content {
+  grid-area: profile;
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 15px;
+  min-width: 0;
 }
-.coach-content p {
-  font-size: 0.84rem;
+.coach-heading h3 {
+  font-size: clamp(1.45rem, 3vw, 2.15rem);
+  margin: 0;
+}
+.coach-heading .coach-role {
+  margin: 6px 0 0;
+}
+.coach p.coach-bio {
+  max-width: 64ch;
+  font-size: 0.92rem;
+  line-height: 1.65;
+  color: #414141;
 }
 .coach-links {
+  grid-area: contacts;
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-  font-size: 0.8rem;
+  gap: 5px 12px;
+  font-size: 0.86rem;
+  line-height: 1.5;
 }
 .coach-links a {
-  border: 1px solid var(--border);
-  padding: 6px 8px;
-  text-decoration: none;
+  padding: 4px 0;
+  text-underline-offset: 0.24em;
 }
-.coach-links a:last-child,
+.coach-links a:hover,
 .venue a {
   color: var(--green);
-  font-weight: 650;
+}
+.coach-schedule {
+  font-size: 0.85rem;
+  padding: 9px 13px;
+}
+@media (max-width: 600px) {
+  .coach {
+    grid-template-columns: minmax(86px, 34%) minmax(0, 1fr);
+    grid-template-areas:
+      "portrait heading"
+      "bio bio"
+      "contacts contacts"
+      "schedule schedule";
+    grid-template-rows: auto;
+    gap: 12px 16px;
+  }
+  .coach-content {
+    display: contents;
+  }
+  .coach-heading {
+    grid-area: heading;
+    align-self: center;
+  }
+  .coach-bio {
+    grid-area: bio;
+  }
+  .coach-schedule {
+    grid-area: schedule;
+    justify-self: start;
+  }
 }
 .about-banner,
 .contact-grid {
@@ -3259,7 +3315,6 @@ main > .section.home-venues {
   }
 }
 @media (max-width: 760px) {
-  .coaches-grid,
   .training-kit,
   .about-banner,
   .contact-grid {
@@ -3277,11 +3332,6 @@ main > .section.home-venues {
 @media (max-width: 540px) {
   .venues-grid,
   .weekly-table {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-@media (max-width: 370px) {
-  .coach {
     grid-template-columns: minmax(0, 1fr);
   }
 }
