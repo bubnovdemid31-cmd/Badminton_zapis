@@ -45,6 +45,7 @@ async function eligible(
   actor: Actor,
   input: BookingInput,
   excludeId?: string,
+  joiningWaitlist = false,
 ) {
   const session = await tx.session.findUnique({
     where: { id: input.sessionId },
@@ -77,10 +78,12 @@ async function eligible(
     } else if (input.userId) userId = input.userId;
   } else if (input.userId || input.guestName || input.guestPhone)
     throw new AppError("Нельзя записывать другого клиента", 403);
-  if (userId && !(await tx.user.findUnique({ where: { id: userId } })))
-    throw new AppError("Клиент не найден", 404);
-  if (userId && actor.role !== "ADMIN") {
-    const user = await tx.user.findUniqueOrThrow({ where: { id: userId } });
+  const user = userId
+    ? await tx.user.findUnique({ where: { id: userId } })
+    : null;
+  if (userId && !user) throw new AppError("Клиент не найден", 404);
+  if (user?.blocked) throw new AppError("Аккаунт заблокирован", 403);
+  if (user && actor.role !== "ADMIN") {
     const club = await settings(tx);
     if (session.startsAt >= bookingWindowEnd(new Date(), club.timezone))
       throw new AppError("Запись открывается за 5 дней до тренировки");
@@ -104,7 +107,7 @@ async function eligible(
       throw new AppError("Для записи пополните баланс");
     if (club.balancePolicy === "CREDIT") {
       const reserved = await tx.booking.aggregate({
-        where: { userId, status: "BOOKED", id: { not: excludeId } },
+        where: { userId: user.id, status: "BOOKED", id: { not: excludeId } },
         _sum: { priceSnapshot: true },
       });
       if (
@@ -137,11 +140,13 @@ async function eligible(
     })
   )
     throw new AppError("Этот участник уже записан");
-  if (
+  const full =
     (await tx.booking.count({
       where: { sessionId: session.id, ...active, id: { not: excludeId } },
-    })) >= session.capacity
-  )
+    })) >= session.capacity;
+  if (joiningWaitlist && !full)
+    throw new AppError("Есть свободное место. Запишитесь на тренировку.");
+  if (!joiningWaitlist && full)
     throw new AppError("Свободные места закончились");
   if (
     userId &&
@@ -264,15 +269,57 @@ async function refundReplacedBooking(
     );
 }
 
-export async function book(actor: Actor, input: BookingInput) {
+export async function joinWaitlist(actor: Actor, sessionId: string) {
   return atomic(async (tx) => {
-    const data = await eligible(tx, actor, input);
-    const booking = await tx.booking.create({ data });
-    await refundReplacedBooking(tx, actor.id, booking);
-    await audit(tx, actor.id, "BOOKING_CREATED", booking.id, {
-      sessionId: data.sessionId,
+    await eligible(
+      tx,
+      { id: actor.id, role: "CLIENT" },
+      { sessionId },
+      undefined,
+      true,
+    );
+    const existing = await tx.waitlistEntry.findUnique({
+      where: { sessionId_userId: { sessionId, userId: actor.id } },
     });
-    return booking;
+    return (
+      existing ??
+      tx.waitlistEntry.create({ data: { sessionId, userId: actor.id } })
+    );
+  });
+}
+
+async function clearWaitlist(
+  tx: Tx,
+  booking: { sessionId: string; userId: string | null },
+) {
+  if (booking.userId)
+    await tx.waitlistEntry.deleteMany({
+      where: { sessionId: booking.sessionId, userId: booking.userId },
+    });
+}
+
+async function createBooking(tx: Tx, actor: Actor, input: BookingInput) {
+  const data = await eligible(tx, actor, input);
+  const booking = await tx.booking.create({ data });
+  await clearWaitlist(tx, booking);
+  await refundReplacedBooking(tx, actor.id, booking);
+  await audit(tx, actor.id, "BOOKING_CREATED", booking.id, {
+    sessionId: data.sessionId,
+  });
+  return booking;
+}
+export async function book(actor: Actor, input: BookingInput) {
+  return atomic((tx) => createBooking(tx, actor, input));
+}
+export async function bookFromWaitlist(actor: Actor, id: string) {
+  admin(actor);
+  return atomic(async (tx) => {
+    const entry = await tx.waitlistEntry.findUnique({ where: { id } });
+    if (!entry) throw new AppError("Участник уже вышел из листа ожидания", 404);
+    return createBooking(tx, actor, {
+      sessionId: entry.sessionId,
+      userId: entry.userId,
+    });
   });
 }
 export async function cancelBooking(actor: Actor, id: string) {
@@ -297,7 +344,11 @@ export async function transferBooking(
     if (old.sessionId === sessionId)
       throw new AppError("Выберите другое занятие");
     const target = await tx.session.findUnique({ where: { id: sessionId } });
-    if (!target || target.format !== old.session.format)
+    if (
+      !target ||
+      target.format !== old.session.format ||
+      target.customFormatId !== old.session.customFormatId
+    )
       throw new AppError("Для переноса выберите тот же формат");
     const input = {
       sessionId,
@@ -314,6 +365,7 @@ export async function transferBooking(
     const data = await eligible(tx, actor, input, id);
     await markCancelled(tx, actor, old);
     const result = await tx.booking.create({ data });
+    await clearWaitlist(tx, result);
     await refundReplacedBooking(tx, actor.id, result);
     await audit(tx, actor.id, "BOOKING_TRANSFERRED", id, {
       from: old.sessionId,

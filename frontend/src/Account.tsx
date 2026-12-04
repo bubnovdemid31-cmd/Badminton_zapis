@@ -1,3 +1,4 @@
+import { Waitlist } from "./ClubOperations";
 import { Balance } from "./Balance";
 import { useEffect, useState } from "react";
 import { api } from "./api";
@@ -5,7 +6,7 @@ import { PageTitle } from "./components";
 import { Notice, Empty, Loading, Modal, Form, Field } from "./components";
 import {
   dateTime,
-  formats,
+  sessionFormat,
   statuses,
   money,
   sessionPrice,
@@ -68,7 +69,16 @@ export function Account({
     setPending(true);
     try {
       setTargets(
-        (await api<Session[]>("/sessions?format=" + b.session.format)).filter(
+        (
+          await api<Session[]>(
+            "/sessions?" +
+              new URLSearchParams(
+                b.session.customFormatId
+                  ? { customFormat: b.session.customFormatId }
+                  : { format: b.session.format },
+              ),
+          )
+        ).filter(
           (s) =>
             s.id !== b.sessionId && s.open && s._count.bookings < s.capacity,
         ),
@@ -111,6 +121,7 @@ export function Account({
           ["history", "История"],
           ["profile", "Профиль"],
           ["balance", "Мой баланс"],
+          ["waitlist", "Лист ожидания"],
         ].map(([v, n]) => (
           <button
             className={tab === v ? "chosen" : ""}
@@ -125,6 +136,8 @@ export function Account({
       {message && <Notice>{message}</Notice>}
       {tab === "balance" ? (
         <Balance />
+      ) : tab === "waitlist" ? (
+        <Waitlist timezone={data.club.timezone} />
       ) : tab === "profile" ? (
         <div className="profile-grid">
           <div className="panel">
@@ -135,6 +148,8 @@ export function Account({
                 const result = await api<User>("/account/profile", "PATCH", {
                   name: String(f.get("name")),
                   phone: String(f.get("phone")),
+                  experience: String(f.get("experience")),
+                  emailNotifications: f.has("emailNotifications"),
                 });
                 setUser(result);
               }}
@@ -147,6 +162,22 @@ export function Account({
                 type="tel"
                 required={false}
               />
+              <label>
+                Опыт игры
+                <textarea
+                  name="experience"
+                  maxLength={800}
+                  defaultValue={user.experience}
+                />
+              </label>
+              <label className="check">
+                <input
+                  type="checkbox"
+                  name="emailNotifications"
+                  defaultChecked={user.emailNotifications ?? true}
+                />
+                Получать напоминания о тренировках по email
+              </label>
             </Form>
           </div>
           <div className="panel">
@@ -188,7 +219,7 @@ export function Account({
             return (
               <article className="booking-row" key={b.id}>
                 <div className="booking-date">
-                  <span className="tag">{formats[b.session.format]}</span>
+                  <span className="tag">{sessionFormat(b.session)}</span>
                   <h3>{dateTime(b.session.startsAt, data.club.timezone)}</h3>
                   <span className={"status status-" + b.status.toLowerCase()}>
                     {statuses[b.status]}

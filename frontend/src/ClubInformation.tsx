@@ -1,13 +1,13 @@
-import { money, type PublicData } from "./types";
+import { formats, money, type PublicData } from "./types";
 export function ClubPrices({ data }: { data: PublicData }) {
   const info = data.club.publicInfo;
-  if (!info)
+  if (!info?.pricing.length && !data.trainingFormats.length)
     return (
       <p className="muted">Стоимость занятий уточните у администратора.</p>
     );
   return (
     <div className="formats-grid club-prices">
-      {info.pricing.map((p) => {
+      {info?.pricing.map((p) => {
         const venueId = info.venues.find((venue) => venue.name === p.venue)?.id;
         const filters = new URLSearchParams({ format: p.format });
         if (venueId) filters.set("venue", venueId);
@@ -32,6 +32,28 @@ export function ClubPrices({ data }: { data: PublicData }) {
           </a>
         );
       })}
+      {data.trainingFormats.map((item) => (
+        <a
+          className="format-card"
+          href={"#/schedule?" + new URLSearchParams({ customFormat: item.id })}
+          key={item.id}
+        >
+          <h3>{item.name}</h3>
+          <p>
+            {item.description}
+            {item.preparation && (
+              <span className="price-capacity">{item.preparation}</span>
+            )}
+            <span className="price-capacity">
+              {item.duration} мин · до {item.capacity} участников
+            </span>
+          </p>
+          <strong className="club-price">{money(item.price)}</strong>
+          <span className="price-link">
+            Расписание <span aria-hidden="true">↗</span>
+          </span>
+        </a>
+      ))}
     </div>
   );
 }
@@ -73,7 +95,10 @@ export function WeeklySchedule({ data }: { data: PublicData }) {
                     />
                     {info.venues.find((v) => v.id === s.venueId)?.name}
                     <small>
-                      Игровая тренировка · до {s.capacity} человек
+                      {s.format === "GROUP"
+                        ? "Игровая тренировка"
+                        : formats[s.format]}{" "}
+                      · до {s.capacity} человек
                       {s.levelLabel ? " · " + s.levelLabel : ""}
                       {s.price != null && " · " + money(s.price)}
                     </small>

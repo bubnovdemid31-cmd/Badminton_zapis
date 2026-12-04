@@ -238,3 +238,67 @@ test("admin corrects a missed attendance and the balance is charged", async ({
     .toBe(balance - 90000);
   await page.waitForLoadState("networkidle");
 });
+
+test("admin edits public content and opens the deposit report and waitlist", async ({
+  page,
+}) => {
+  await page.goto("/#/login");
+  await page.getByLabel("Email", { exact: true }).fill(email);
+  await page.getByLabel("Пароль", { exact: true }).fill(password);
+  await page.getByRole("button", { name: "Войти", exact: true }).click();
+  await page
+    .getByRole("link", { name: "Панель администратора", exact: true })
+    .click();
+
+  const old = await db.settings.findUniqueOrThrow({ where: { id: "club" } });
+  try {
+    await page
+      .getByRole("button", { name: "Тексты и фото", exact: true })
+      .click();
+    const editor = page
+      .locator(".settings-panel")
+      .filter({
+        has: page.getByRole("heading", { name: "Публичные страницы" }),
+      });
+    await editor
+      .getByLabel("Описание клуба", { exact: true })
+      .fill("Проверка обновления текста о клубе.");
+    const saved = page.waitForResponse(
+      (response) =>
+        response.url().endsWith("/api/admin/site-content") &&
+        response.request().method() === "PUT",
+    );
+    await editor
+      .getByRole("button", { name: "Сохранить", exact: true })
+      .click();
+    expect((await saved).ok()).toBe(true);
+    await page.goto("/#/about");
+    await expect(
+      page.getByText("Проверка обновления текста о клубе.", { exact: true }),
+    ).toBeVisible();
+
+    await page.goto("/#/admin");
+    await page.getByRole("button", { name: "Финансы", exact: true }).click();
+    await page
+      .getByRole("button", { name: "Показать отчёт", exact: true })
+      .click();
+    const download = page.waitForEvent("download");
+    await page
+      .getByRole("button", { name: "Скачать CSV", exact: true })
+      .click();
+    expect((await download).suggestedFilename()).toMatch(/\.csv$/);
+
+    await page
+      .getByRole("button", { name: "Лист ожидания", exact: true })
+      .click();
+    await expect(
+      page.getByText("Лист ожидания пуст.", { exact: true }),
+    ).toBeVisible();
+  } finally {
+    const { Prisma } = await import("@prisma/client");
+    await db.settings.update({
+      where: { id: "club" },
+      data: { siteContent: old.siteContent ?? Prisma.DbNull },
+    });
+  }
+});

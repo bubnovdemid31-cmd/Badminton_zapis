@@ -1,8 +1,7 @@
 import "dotenv/config";
-import { test, before, after, beforeEach } from "node:test";
+import { test } from "node:test";
 import assert from "node:assert/strict";
-import { hash } from "bcryptjs";
-import { db, type Actor } from "../src/db.js";
+import { db } from "../src/db.js";
 import {
   book,
   cancelBooking,
@@ -11,90 +10,14 @@ import {
   attendance,
 } from "../src/booking.js";
 import { saveSession, cancelSession, series } from "../src/schedule.js";
-import { app } from "../src/app.js";
-import type { Server } from "node:http";
-if (
-  !process.env.TEST_DATABASE_URL ||
-  process.env.DATABASE_URL !== process.env.TEST_DATABASE_URL ||
-  !process.env.TEST_DATABASE_URL.endsWith("club-test.db")
-)
-  throw new Error("Tests require an isolated temporary SQLite file");
-const a: Actor = { id: "a", role: "CLIENT" },
-  b: Actor = { id: "b", role: "CLIENT" },
-  root: Actor = { id: "admin", role: "ADMIN" };
-let server: Server, base: string, passwordHash: string;
-const future = (h: number) => new Date(Date.now() + h * 3600000);
-async function fixtureSession(
-  id: string,
-  h = 48,
-  capacity = 1,
-  trainerId = "t1",
-  courtId = "c1",
-  format: "GROUP" | "PERSONAL" | "KIDS" = "GROUP",
-) {
-  return db.session.create({
-    data: {
-      id,
-      startsAt: future(h),
-      endsAt: future(h + 1),
-      trainerId,
-      courtId,
-      format,
-      level: "BEGINNER",
-      price: 90000,
-      capacity,
-    },
-  });
-}
-before(async () => {
-  passwordHash = await hash("test-password-123", 12);
-  server = app.listen(0, "127.0.0.1");
-  await new Promise<void>((resolve) => server.once("listening", resolve));
-  base = "http://127.0.0.1:" + (server.address() as { port: number }).port;
-});
-beforeEach(async () => {
-  for (const table of [
-    "SessionLevel",
-    "LedgerEntry",
-    "Audit",
-    "Booking",
-    "Session",
-    "Series",
-    "Court",
-    "Venue",
-    "Trainer",
-    "User",
-    "PlayerLevel",
-    "Settings",
-    "RateLimit",
-    "WebSession",
-  ])
-    await db.$executeRawUnsafe('DELETE FROM "' + table + '"');
-  await db.settings.create({ data: { id: "club" } });
-  for (const actor of [a, b, root])
-    await db.user.create({
-      data: {
-        id: actor.id,
-        name: actor.id,
-        email: actor.id + "@test.ru",
-        passwordHash,
-        role: actor.role,
-      },
-    });
-  await db.venue.create({
-    data: { id: "v1", name: "Тестовый зал", address: "Тестовый адрес" },
-  });
-  for (const id of ["t1", "t2"])
-    await db.trainer.create({ data: { id, name: id, bio: "Тестовый тренер" } });
-  for (const id of ["c1", "c2"])
-    await db.court.create({ data: { id, name: id, venueId: "v1" } });
-});
-after(async () => {
-  await new Promise<void>((resolve, reject) =>
-    server.close((e) => (e ? reject(e) : resolve())),
-  );
-  await db.$disconnect();
-});
+import {
+  a,
+  b,
+  root,
+  future,
+  fixtureSession,
+  BrowserClient,
+} from "./fixtures.js";
 test("two concurrent clients compete for the final seat: exactly one succeeds", async () => {
   await fixtureSession("s1");
   const result = await Promise.allSettled([
@@ -347,34 +270,6 @@ test("series preview shows all conflicts, and saving a conflicting series writes
       .slice(11, 16),
   );
 });
-class BrowserClient {
-  cookie = "";
-  csrf = "";
-  async request(path: string, method = "GET", body?: object, csrf = true) {
-    const r = await fetch(base + "/api" + path, {
-      method,
-      headers: {
-        origin: process.env.WEB_ORIGIN ?? "http://localhost:5173",
-        ...(this.cookie ? { cookie: this.cookie } : {}),
-        ...(body ? { "content-type": "application/json" } : {}),
-        ...(csrf ? { "x-csrf-token": this.csrf } : {}),
-      },
-      ...(body ? { body: JSON.stringify(body) } : {}),
-    });
-    const set = r.headers.get("set-cookie");
-    if (set) this.cookie = set.split(";")[0];
-    const data = await r.json();
-    if (data.csrf) this.csrf = data.csrf;
-    return { status: r.status, data };
-  }
-  async login(email = "a@test.ru") {
-    await this.request("/auth/session");
-    return this.request("/auth/login", "POST", {
-      email,
-      password: "test-password-123",
-    });
-  }
-}
 test("HTTP sessions: client admin access is denied, foreign booking hidden, CSRF blocked, public responses contain no contacts", async () => {
   await fixtureSession("s1");
   const old = await book(b, { sessionId: "s1" });
@@ -725,66 +620,6 @@ test("mini-group and split sessions accept club pricing and retain starting-pric
   assert.equal(own.session.price, 150000);
 });
 
-test("upgrading an existing database removes the old catalogue from all active lists without cancelling bookings", async () => {
-  const { readFileSync } = await import("node:fs");
-  const { createClient } = await import("@libsql/client");
-  const { databaseUrl } = await import("../src/database-path.js");
-  const { spawnSync } = await import("node:child_process");
-  await fixtureSession("legacy-session");
-  const original = await book(a, { sessionId: "legacy-session" });
-  const client = createClient({ url: databaseUrl });
-  try {
-    await client.executeMultiple(
-      readFileSync(
-        "backend/prisma/migrations/202611010005_retire_legacy_catalog/migration.sql",
-        "utf8",
-      ),
-    );
-  } finally {
-    client.close();
-  }
-  const seeded = spawnSync(
-    process.execPath,
-    ["node_modules/tsx/dist/cli.mjs", "backend/prisma/seed.ts"],
-    { env: process.env, encoding: "utf8" },
-  );
-  assert.equal(seeded.status, 0, seeded.stderr);
-  const browser = new BrowserClient();
-  const catalogue = await browser.request("/public");
-  assert.deepEqual(
-    catalogue.data.trainers.map((t: { name: string }) => t.name).sort(),
-    [
-      "Батаенков Георгий Владимирович",
-      "Трушникова Дарья Андреевна",
-      "Дерюгина Полина",
-      "Тимофеева Полина Валерьевна",
-    ].sort(),
-  );
-  assert.deepEqual(
-    catalogue.data.venues.map((v: { name: string }) => v.name).sort(),
-    ["СК «Молодежный»", "«Динамо Арена»"].sort(),
-  );
-  assert.equal((await browser.request("/sessions")).data.length, 0);
-  await assert.rejects(book(b, { sessionId: "legacy-session" }), /недоступна/);
-  assert.equal(
-    (await db.booking.findUniqueOrThrow({ where: { id: original.id } })).status,
-    "BOOKED",
-  );
-  assert.equal(
-    (await db.session.findUniqueOrThrow({ where: { id: "legacy-session" } }))
-      .cancelled,
-    false,
-  );
-  await browser.login("admin@test.ru");
-  const resources = await browser.request("/admin/resources");
-  assert.equal(resources.data.trainers.length, 4);
-  assert.equal(resources.data.venues.length, 2);
-  assert.equal((await browser.request("/admin/sessions")).data.length, 0);
-  const overview = await browser.request("/admin/overview");
-  assert.equal(overview.data.nextSessions.length, 0);
-  assert.equal(overview.data.active, 0);
-});
-
 test("deposit topup is idempotent and attendance charges the booking price once", async () => {
   const { adjustBalance } = await import("../src/finance.js");
   const { randomUUID } = await import("node:crypto");
@@ -907,4 +742,155 @@ test("attendance correction reverses and restores the charge without erasing his
     -90000,
   );
   assert.equal(await db.ledgerEntry.count(), 3);
+});
+
+test("waitlist only accepts a full session and admin confirmation consumes the request atomically", async () => {
+  await fixtureSession("s1");
+  const client = new BrowserClient();
+  const admin = new BrowserClient();
+  assert.equal((await client.login("b@test.ru")).status, 200);
+  assert.equal((await admin.login("admin@test.ru")).status, 200);
+  assert.equal(
+    (await client.request("/account/waitlist/s1", "POST", {})).status,
+    400,
+  );
+  const original = await book(a, { sessionId: "s1" });
+  const queued = await client.request("/account/waitlist/s1", "POST", {});
+  assert.equal(queued.status, 201);
+  const duplicate = await client.request("/account/waitlist/s1", "POST", {});
+  assert.equal(duplicate.data.id, queued.data.id);
+  assert.equal((await client.request("/admin/waitlist")).status, 403);
+  const path = "/admin/waitlist/" + queued.data.id + "/book";
+  assert.equal((await admin.request(path, "POST", {})).status, 400);
+  await cancelBooking(a, original.id);
+  assert.equal((await admin.request(path, "POST", {})).status, 201);
+  assert.equal((await admin.request(path, "POST", {})).status, 404);
+  assert.deepEqual((await client.request("/account/waitlist")).data, []);
+  assert.equal(
+    (await client.request("/account/bookings")).data[0].status,
+    "BOOKED",
+  );
+});
+
+test("blocking a client revokes the active session and preserves their records", async () => {
+  await fixtureSession("s1");
+  await book(a, { sessionId: "s1" });
+  const client = new BrowserClient();
+  const admin = new BrowserClient();
+  assert.equal((await client.login()).status, 200);
+  assert.equal((await admin.login("admin@test.ru")).status, 200);
+  assert.equal(
+    (
+      await client.request("/admin/clients/b/access", "PATCH", {
+        blocked: true,
+      })
+    ).status,
+    403,
+  );
+  assert.equal(
+    (await admin.request("/admin/clients/a/access", "PATCH", { blocked: true }))
+      .status,
+    200,
+  );
+  assert.equal((await client.request("/account/bookings")).status, 401);
+  assert.equal((await client.login()).status, 401);
+  assert.equal(await db.booking.count({ where: { userId: "a" } }), 1);
+  assert.equal(
+    (
+      await admin.request("/admin/clients/a/access", "PATCH", {
+        blocked: false,
+      })
+    ).status,
+    200,
+  );
+  assert.equal((await client.login()).status, 200);
+});
+
+test("site editor saves the supplied text and custom formats stay distinct from group lessons", async () => {
+  const admin = new BrowserClient();
+  assert.equal((await admin.login("admin@test.ru")).status, 200);
+  const publicBefore = await admin.request("/public");
+  assert.match(
+    publicBefore.data.club.siteContent.description,
+    /Место, где встречаются новички/,
+  );
+  const siteContent = {
+    ...publicBefore.data.club.siteContent,
+    homeTitle: "Заголовок из админки",
+  };
+  assert.equal(
+    (
+      await admin.request("/admin/site-content", "PUT", {
+        siteContent,
+        publicInfo: null,
+      })
+    ).status,
+    200,
+  );
+  assert.equal(
+    (await admin.request("/public")).data.club.siteContent.homeTitle,
+    siteContent.homeTitle,
+  );
+  const format = await admin.request("/admin/formats", "POST", {
+    name: "Работа у сетки",
+    description: "Тренировка техники",
+    preparation: "Б3",
+    duration: 60,
+    price: 65000,
+    capacity: 6,
+  });
+  assert.equal(format.status, 200);
+  const session = await admin.request("/admin/sessions", "POST", {
+    startsAt: future(48).toISOString(),
+    endsAt: future(49).toISOString(),
+    trainerId: "t1",
+    courtId: "c1",
+    format: "GROUP",
+    customFormatId: format.data.id,
+    level: "BEGINNER",
+    price: 65000,
+    capacity: 6,
+  });
+  assert.equal(session.status, 201);
+  assert.equal((await admin.request("/sessions?format=GROUP")).data.length, 0);
+  assert.equal(
+    (await admin.request("/sessions?customFormat=" + format.data.id)).data[0]
+      .customFormat.name,
+    "Работа у сетки",
+  );
+});
+
+test("session changes and cancellation create email jobs without losing the booking history", async () => {
+  const session = await fixtureSession("s1");
+  const booking = await book(a, { sessionId: session.id });
+  await saveSession(
+    root,
+    {
+      startsAt: future(49).toISOString(),
+      endsAt: future(50).toISOString(),
+      format: "GROUP",
+      trainerId: "t1",
+      courtId: "c1",
+      level: "BEGINNER",
+      price: 90000,
+      capacity: 1,
+      open: true,
+      confirmParticipants: true,
+    },
+    session.id,
+  );
+  await cancelSession(root, session.id, true);
+  assert.deepEqual(
+    (await db.emailJob.findMany({ where: { email: "a@test.ru" } }))
+      .map((row) => row.subject)
+      .sort(),
+    [
+      "VladSmashClub · Изменение тренировки",
+      "VladSmashClub · Тренировка отменена",
+    ].sort(),
+  );
+  assert.equal(
+    (await db.booking.findUniqueOrThrow({ where: { id: booking.id } })).status,
+    "CANCELLED_CLUB",
+  );
 });

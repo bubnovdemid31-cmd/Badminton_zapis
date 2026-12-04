@@ -11,7 +11,15 @@ try {
     for (const venue of clubInfo.venues)
       await tx.venue.upsert({
         where: { id: venue.id },
-        create: venue,
+        create: {
+          ...venue,
+          mapUrl:
+            venue.id === "club-youth"
+              ? "https://2gis.ru/vladivostok/geo/3518965490049488"
+              : venue.id === "club-dynamo-sporta"
+                ? "https://2gis.ru/vladivostok/geo/70000001029152640"
+                : "",
+        },
         update: {},
       });
     for (const trainer of [

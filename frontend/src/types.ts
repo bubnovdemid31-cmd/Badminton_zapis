@@ -9,12 +9,16 @@ export type User = {
   balance?: number;
   creditLimit?: number;
   playerLevelId?: string | null;
+  experience?: string;
+  emailNotifications?: boolean;
+  blocked?: boolean;
   _count?: { bookings: number };
 };
 export type Trainer = {
   id: string;
   name: string;
   bio: string;
+  photoUrl?: string;
   phone: string;
   telegram: string;
   archived: boolean;
@@ -23,6 +27,10 @@ export type Venue = {
   id: string;
   name: string;
   address: string;
+  mapUrl?: string;
+  entrance?: string;
+  parking?: string;
+  photoUrl?: string;
   archived: boolean;
   courts: Court[];
 };
@@ -44,6 +52,7 @@ export type Club = {
   balancePolicy?: string;
   cancelHours: number;
   publicInfo: ClubInfo | null;
+  siteContent: SiteContent;
 };
 export type Session = {
   id: string;
@@ -54,6 +63,8 @@ export type Session = {
   trainer: Trainer;
   court: Court;
   format: Format;
+  customFormatId?: string | null;
+  customFormat?: TrainingFormat | null;
   level: Level;
   allowedLevels?: { levelId: string; level: { name: string } }[];
   price: number;
@@ -78,7 +89,44 @@ export type Booking = {
   status:
     "BOOKED" | "CANCELLED_CLIENT" | "CANCELLED_CLUB" | "ATTENDED" | "MISSED";
 };
-export type PublicData = { club: Club; trainers: Trainer[]; venues: Venue[] };
+export type SiteContent = {
+  homeTitle: string;
+  description: string;
+  aboutTagline: string;
+  benefits: string[];
+  achievements: string;
+  trainingKit: string[];
+  trainingKitNote: string;
+  contactNote: string;
+  teamPhotoUrl: string;
+  entrancePhotoUrl: string;
+  trainingPhotoUrl: string;
+  logoUrl: string;
+};
+export type TrainingFormat = {
+  id: string;
+  name: string;
+  description: string;
+  preparation: string;
+  duration: number;
+  price: number;
+  capacity: number;
+  archived: boolean;
+};
+export type WaitlistEntry = {
+  id: string;
+  sessionId: string;
+  userId: string;
+  createdAt: string;
+  session: Pick<Session, "startsAt" | "format" | "customFormat" | "court">;
+  user?: Pick<User, "name" | "email" | "phone" | "blocked">;
+};
+export type PublicData = {
+  club: Club;
+  trainers: Trainer[];
+  venues: Venue[];
+  trainingFormats: TrainingFormat[];
+};
 export const formats: Record<Format, string> = {
   GROUP: "Групповая",
   MINIGROUP: "Мини-группа",
@@ -86,6 +134,9 @@ export const formats: Record<Format, string> = {
   PERSONAL: "Индивидуальная",
   KIDS: "Детская",
 };
+export const sessionFormat = (
+  session: Pick<Session, "format" | "customFormat">,
+) => session.customFormat?.name ?? formats[session.format];
 export const levels: Record<Level, string> = {
   BEGINNER: "Начинающий",
   INTERMEDIATE: "Средний",

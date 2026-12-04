@@ -3316,3 +3316,24 @@ main h2 {
 .venue-map-link:hover {
   color: #9d131e;
 }
+
+.club-photo {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  align-self: center;
+}
+.training-kit-text {
+  grid-template-columns: minmax(0, 1fr);
+}
+.editor-slot {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+.waitlist-button {
+  white-space: normal;
+}

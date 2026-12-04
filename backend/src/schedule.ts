@@ -1,3 +1,4 @@
+import { queueSessionEmail } from "./email.js";
 import { refundLateCancellation } from "./booking.js";
 import { z } from "zod";
 import { fromZonedTime, formatInTimeZone } from "date-fns-tz";
@@ -18,6 +19,7 @@ export const sessionInput = z
     trainerId: z.string().min(1),
     courtId: z.string().min(1),
     format: z.enum(["GROUP", "PERSONAL", "KIDS", "MINIGROUP", "SPLIT"]),
+    customFormatId: z.string().min(1).nullable().optional(),
     level: z.enum(["BEGINNER", "INTERMEDIATE", "ADVANCED"]),
     price: z.coerce.number().int().min(0).max(100000000),
     priceFrom: z.boolean().optional(),
@@ -26,6 +28,12 @@ export const sessionInput = z
     confirmParticipants: z.boolean().optional(),
   })
   .superRefine((v, c) => {
+    if (v.customFormatId && v.format !== "GROUP")
+      c.addIssue({
+        code: "custom",
+        message: "Дополнительный формат использует групповую запись",
+        path: ["format"],
+      });
     if (v.format === "PERSONAL" && v.capacity !== 1)
       c.addIssue({
         code: "custom",
@@ -75,12 +83,29 @@ async function check(tx: Tx, input: SessionInput, id?: string) {
     })
   )
     throw new AppError("В это время тренер или корт уже занят");
+  if (input.customFormatId) {
+    const format = await tx.trainingFormat.findUnique({
+      where: { id: input.customFormatId },
+    });
+    if (
+      !format ||
+      (format.archived &&
+        !(
+          id &&
+          (await tx.session.findFirst({
+            where: { id, customFormatId: input.customFormatId },
+          }))
+        ))
+    )
+      throw new AppError("Выберите действующий формат тренировки");
+  }
   return {
     startsAt,
     endsAt,
     trainerId: input.trainerId,
     courtId: input.courtId,
     format: input.format,
+    customFormatId: input.customFormatId ?? null,
     level: input.level,
     price: input.price,
     priceFrom: input.priceFrom ?? false,
@@ -108,7 +133,11 @@ export async function saveSession(
     const count = old?.bookings.length ?? 0;
     if (input.capacity < count)
       throw new AppError("Вместимость меньше числа активных записей");
-    if (count && old?.format !== input.format)
+    if (
+      count &&
+      (old?.format !== input.format ||
+        old?.customFormatId !== data.customFormatId)
+    )
       throw new AppError("Нельзя менять формат занятия с участниками");
     if (
       count &&
@@ -143,6 +172,17 @@ export async function saveSession(
     const session = id
       ? await tx.session.update({ where: { id }, data })
       : await tx.session.create({ data });
+    if (
+      count &&
+      old &&
+      (+old.startsAt !== +session.startsAt ||
+        +old.endsAt !== +session.endsAt ||
+        old.courtId !== session.courtId ||
+        old.trainerId !== session.trainerId)
+    ) {
+      const club = await settings(tx);
+      await queueSessionEmail(tx, { ...session, updated: true }, club.timezone);
+    }
     await audit(
       tx,
       actor.id,
@@ -180,6 +220,11 @@ export async function cancelSession(
         booking,
         "Тренировка отменена клубом",
       );
+    if (count) {
+      const club = await settings(tx);
+      await queueSessionEmail(tx, old, club.timezone);
+    }
+    await tx.waitlistEntry.deleteMany({ where: { sessionId: id } });
     await tx.booking.updateMany({
       where: { sessionId: id, status: "BOOKED" },
       data: { status: "CANCELLED_CLUB" },
@@ -204,6 +249,7 @@ export const seriesInput = z.object({
     trainerId: z.string(),
     courtId: z.string(),
     format: z.enum(["GROUP", "PERSONAL", "KIDS", "MINIGROUP", "SPLIT"]),
+    customFormatId: z.string().min(1).nullable().optional(),
     level: z.enum(["BEGINNER", "INTERMEDIATE", "ADVANCED"]),
     price: z.coerce.number().int().min(0),
     priceFrom: z.boolean().optional(),

@@ -1,3 +1,10 @@
+import {
+  EmailStatus,
+  FinanceReport,
+  FormatDirectory,
+  SiteEditor,
+  Waitlist,
+} from "./ClubOperations";
 import { FAQEditor } from "./FAQEditor";
 import { PlayerRules } from "./PlayerRules";
 import { Balance } from "./Balance";
@@ -12,6 +19,7 @@ import {
   statuses,
   dateTime,
   sessionPrice,
+  sessionFormat,
   type PublicData,
   type Session,
   type Booking,
@@ -62,6 +70,39 @@ export function Admin({
     [pending, setPending] = useState(false);
   const [correction, setCorrection] = useState<Booking>();
   const [levelSession, setLevelSession] = useState<Session>();
+  const [scheduleDate, setScheduleDate] = useState("");
+  const [scheduleSearch, setScheduleSearch] = useState("");
+  const [datedSessions, setDatedSessions] = useState<Session[] | null>(null);
+  useEffect(() => {
+    setDatedSessions(null);
+    if (!scheduleDate || tab !== "schedule") return;
+    let current = true;
+    api<Session[]>(
+      "/admin/sessions?" + new URLSearchParams({ date: scheduleDate }),
+    )
+      .then((result) => {
+        if (current) setDatedSessions(result);
+      })
+      .catch((e: Error) => {
+        if (current) setError(e.message);
+      });
+    return () => {
+      current = false;
+    };
+  }, [scheduleDate, tab, revision]);
+  const scheduleSessions = (
+    scheduleDate ? (datedSessions ?? []) : sessions
+  ).filter((session) =>
+    [
+      session.trainer.name,
+      session.court.name,
+      session.court.venue.name,
+      sessionFormat(session),
+    ]
+      .join(" ")
+      .toLocaleLowerCase("ru")
+      .includes(scheduleSearch.trim().toLocaleLowerCase("ru")),
+  );
   const [balanceClient, setBalanceClient] = useState<User>();
   const reload = () => {
     setRevision((v) => v + 1);
@@ -139,6 +180,10 @@ export function Admin({
     ["trainers", "Тренеры"],
     ["venues", "Площадки и корты"],
     ["settings", "Настройки"],
+    ["waitlist", "Лист ожидания"],
+    ["formats", "Форматы"],
+    ["finance", "Финансы"],
+    ["site", "Тексты и фото"],
     ["audit", "Журнал действий"],
   ];
   return (
@@ -191,7 +236,7 @@ export function Admin({
                     <div className="occupancy" key={s.id}>
                       <span>
                         {dateTime(s.startsAt, data.club.timezone)} ·{" "}
-                        {formats[s.format]} · {s.court.venue.name}
+                        {sessionFormat(s)} · {s.court.venue.name}
                       </span>
                       <progress value={s._count.bookings} max={s.capacity} />
                       <b>
@@ -221,6 +266,25 @@ export function Admin({
                   Создать серию
                 </button>
               </div>
+              <div className="actions toolbar">
+                <label>
+                  Дата занятия
+                  <input
+                    type="date"
+                    value={scheduleDate}
+                    onChange={(e) => setScheduleDate(e.target.value)}
+                  />
+                </label>
+                <label>
+                  Поиск по расписанию
+                  <input
+                    type="search"
+                    value={scheduleSearch}
+                    placeholder="Тренер, площадка или формат"
+                    onChange={(e) => setScheduleSearch(e.target.value)}
+                  />
+                </label>
+              </div>
               <div className="table-wrap">
                 <table>
                   <thead>
@@ -233,12 +297,12 @@ export function Admin({
                     </tr>
                   </thead>
                   <tbody>
-                    {sessions.map((s) => (
+                    {scheduleSessions.map((s) => (
                       <tr key={s.id}>
                         <td>
                           {dateTime(s.startsAt, data.club.timezone)}
                           <small>
-                            {formats[s.format]} ·{" "}
+                            {sessionFormat(s)} ·{" "}
                             {s.allowedLevels?.length
                               ? s.allowedLevels
                                   .map((l) => l.level.name)
@@ -324,6 +388,13 @@ export function Admin({
                   </tbody>
                 </table>
                 {!sessions.length && <Empty>Создайте первое занятие.</Empty>}
+                {!scheduleSessions.length && (
+                  <Empty>
+                    {scheduleDate && datedSessions === null
+                      ? "Загрузка занятий…"
+                      : "Занятия не найдены."}
+                  </Empty>
+                )}
               </div>
             </>
           )}
@@ -381,7 +452,7 @@ export function Admin({
                         <td>
                           {dateTime(b.session.startsAt, data.club.timezone)}
                           <small>
-                            {formats[b.session.format]} ·{" "}
+                            {sessionFormat(b.session)} ·{" "}
                             {b.session.court.venue.name}
                           </small>
                         </td>
@@ -501,12 +572,17 @@ export function Admin({
                         <td>
                           {c.name}
                           <small>
-                            {c.role === "ADMIN" ? "Администратор" : "Клиент"}
+                            {c.role === "ADMIN"
+                              ? "Администратор"
+                              : c.blocked
+                                ? "Клиент · заблокирован"
+                                : "Клиент"}
                           </small>
                         </td>
                         <td>
                           {c.email}
                           <small>{c.phone || "Не указан"}</small>
+                          {c.experience && <small>{c.experience}</small>}
                         </td>
                         <td>{c._count?.bookings ?? 0}</td>
                         <td>
@@ -529,6 +605,34 @@ export function Admin({
                           >
                             Все записи ↗
                           </button>
+                          {c.role === "CLIENT" && (
+                            <button
+                              className="text-button"
+                              disabled={pending}
+                              onClick={() => {
+                                if (
+                                  c.blocked ||
+                                  confirm(
+                                    "Заблокировать вход для " + c.name + "?",
+                                  )
+                                ) {
+                                  void action(
+                                    () =>
+                                      api(
+                                        "/admin/clients/" + c.id + "/access",
+                                        "PATCH",
+                                        { blocked: !c.blocked },
+                                      ),
+                                    c.blocked
+                                      ? "Клиент разблокирован"
+                                      : "Клиент заблокирован",
+                                  );
+                                }
+                              }}
+                            >
+                              {c.blocked ? "Разблокировать" : "Заблокировать"}
+                            </button>
+                          )}
                         </td>
                       </tr>
                     ))}
@@ -665,8 +769,17 @@ export function Admin({
             </div>
           )}
           {tab === "settings" && (
-            <FAQEditor faq={data.club.faq} reload={reload} />
+            <>
+              <FAQEditor faq={data.club.faq} reload={reload} />
+              <EmailStatus />
+            </>
           )}
+          {tab === "waitlist" && (
+            <Waitlist admin timezone={data.club.timezone} />
+          )}
+          {tab === "formats" && <FormatDirectory onChange={reload} />}
+          {tab === "finance" && <FinanceReport timezone={data.club.timezone} />}
+          {tab === "site" && <SiteEditor data={data} onChange={reload} />}
           {tab === "audit" && (
             <div className="audit-list">
               {audits.map((a) => (
@@ -827,6 +940,8 @@ export function Admin({
                     (s) =>
                       s.id !== transfer.sessionId &&
                       s.format === transfer.session.format &&
+                      (s.customFormatId ?? null) ===
+                        (transfer.session.customFormatId ?? null) &&
                       !s.cancelled &&
                       s.open &&
                       +new Date(s.startsAt) > Date.now(),
@@ -858,15 +973,31 @@ function Selects({
   item?: Session;
   data: PublicData;
 }) {
-  const [format, setFormat] = useState(item?.format ?? "GROUP");
+  const [formatValue, setFormatValue] = useState(
+    item?.customFormatId
+      ? "custom:" + item.customFormatId
+      : (item?.format ?? "GROUP"),
+  );
+  const customId = formatValue.startsWith("custom:")
+    ? formatValue.slice(7)
+    : null;
+  const custom =
+    data.trainingFormats.find((entry) => entry.id === customId) ??
+    (item?.customFormatId === customId ? item?.customFormat : undefined);
+  const format = customId ? "GROUP" : formatValue;
   const [courtId, setCourtId] = useState(item?.courtId ?? "");
   const venue = resources.courts.find((c) => c.id === courtId)?.venue;
   const offer = data.club.publicInfo?.pricing.find(
     (p) => p.format === format && (!p.venue || p.venue === venue?.name),
   );
-  const original = !!item && format === item.format && courtId === item.courtId;
+  const original =
+    !!item &&
+    format === item.format &&
+    customId === (item.customFormatId ?? null) &&
+    courtId === item.courtId;
   const defaultCapacity =
-    format === "PERSONAL"
+    custom?.capacity ??
+    (format === "PERSONAL"
       ? 1
       : format === "MINIGROUP"
         ? 16
@@ -874,15 +1005,16 @@ function Selects({
           ? 26
           : format === "SPLIT"
             ? 2
-            : 8;
+            : 8);
   const defaultPrice =
+    custom?.price ??
     offer?.price ??
     (format === "PERSONAL"
       ? 300000
       : format === "MINIGROUP" || format === "SPLIT"
         ? 150000
         : 65000);
-  const presetKey = String(format) + courtId;
+  const presetKey = formatValue + courtId;
   return (
     <>
       <label>
@@ -924,14 +1056,29 @@ function Selects({
         Формат
         <select
           name="format"
-          value={format}
-          onChange={(e) => setFormat(e.target.value as Session["format"])}
+          value={formatValue}
+          onChange={(e) => setFormatValue(e.target.value)}
         >
-          {Object.entries(formats).map(([v, n]) => (
-            <option key={v} value={v}>
-              {n}
+          {Object.entries(formats)
+            .filter(([id]) => id !== "KIDS" || item?.format === "KIDS")
+            .map(([v, n]) => (
+              <option key={v} value={v}>
+                {n}
+              </option>
+            ))}
+          {data.trainingFormats.map((entry) => (
+            <option key={entry.id} value={"custom:" + entry.id}>
+              {entry.name}
             </option>
           ))}
+          {item?.customFormat &&
+            !data.trainingFormats.some(
+              (entry) => entry.id === item.customFormatId,
+            ) && (
+              <option value={"custom:" + item.customFormatId}>
+                {item.customFormat.name} (архив)
+              </option>
+            )}
         </select>
       </label>
       <label>
@@ -982,10 +1129,13 @@ function Selects({
   );
 }
 function sessionData(f: FormData) {
+  const format = String(f.get("format"));
+  const custom = format.startsWith("custom:");
   return {
     trainerId: String(f.get("trainerId")),
     courtId: String(f.get("courtId")),
-    format: String(f.get("format")),
+    format: custom ? "GROUP" : format,
+    customFormatId: custom ? format.slice(7) : null,
     level: String(f.get("level")),
     price: Math.round(Number(f.get("priceRub")) * 100),
     capacity: Number(f.get("capacity")),
@@ -1199,7 +1349,7 @@ function BookingForm({
             )
             .map((s) => (
               <option value={s.id} key={s.id}>
-                {dateTime(s.startsAt, data.club.timezone)} · {formats[s.format]}{" "}
+                {dateTime(s.startsAt, data.club.timezone)} · {sessionFormat(s)}{" "}
                 · {s._count.bookings}/{s.capacity}
               </option>
             ))}
@@ -1312,8 +1462,41 @@ function ResourceForm({
           />
         </>
       )}
+      {kind !== "court" && (
+        <Field
+          label="Ссылка на фото"
+          name="photoUrl"
+          value={(item as Trainer | Venue)?.photoUrl}
+          required={false}
+        />
+      )}
       {kind === "venue" && (
-        <Field label="Адрес" name="address" value={(item as Venue)?.address} />
+        <>
+          <Field
+            label="Адрес"
+            name="address"
+            value={(item as Venue)?.address}
+          />
+          <Field
+            label="Ссылка на карту"
+            name="mapUrl"
+            type="url"
+            value={(item as Venue)?.mapUrl}
+            required={false}
+          />
+          <Field
+            label="Информация о входе"
+            name="entrance"
+            value={(item as Venue)?.entrance}
+            required={false}
+          />
+          <Field
+            label="Информация о парковке"
+            name="parking"
+            value={(item as Venue)?.parking}
+            required={false}
+          />
+        </>
       )}
       {kind === "court" && (
         <label>

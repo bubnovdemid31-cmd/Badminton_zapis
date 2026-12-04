@@ -3,7 +3,7 @@ import { Schedule } from "./Schedule";
 import { useEffect, useState, useCallback } from "react";
 import { api } from "./api";
 import {
-  formats,
+  sessionFormat,
   levels,
   sessionPrice,
   dateTime,
@@ -30,13 +30,13 @@ function route() {
   const [path, query] = (window.location.hash.slice(1) || "/").split("?");
   return { path, query: new URLSearchParams(query) };
 }
-function BrandLogo() {
+function BrandLogo({ src = "/logo.jpg" }: { src?: string }) {
   const [loaded, setLoaded] = useState(false);
   return (
     <span className="brand-logo-slot" role="img" aria-label="VladSmashClub">
       <img
         className="brand-logo-image"
-        src="/logo.jpg"
+        src={src}
         alt=""
         width={1280}
         height={853}
@@ -119,13 +119,17 @@ export function App() {
       </main>
     );
   const { club } = data,
+    content = club.siteContent,
     p = location.path;
   return (
     <>
       <header>
         <div className="container header-inner">
           <a className="brand" href="#/">
-            <BrandLogo />
+            <BrandLogo
+              key={content.logoUrl}
+              src={content.logoUrl || "/logo.jpg"}
+            />
           </a>
           <button
             className="mobile-toggle icon-btn"
@@ -163,30 +167,34 @@ export function App() {
             <Notice>{success}</Notice>
           </div>
         )}
-        {p === "/" && <Home data={data} book={book} />}
+        {p === "/" && <Home data={data} book={book} signedIn={!!user} />}
         {p === "/trainings" && (
           <section className="container section training-page">
             <PageTitle title="Тренировки" />
             <ClubPrices data={data} />
-            <section className="training-kit">
-              <img
-                src="/badminton-kit.webp"
-                alt=""
-                width={900}
-                height={600}
-                loading="lazy"
-              />
+            <section
+              className={
+                "training-kit" +
+                (content.trainingPhotoUrl ? "" : " training-kit-text")
+              }
+            >
+              {content.trainingPhotoUrl && (
+                <img
+                  src={content.trainingPhotoUrl}
+                  alt=""
+                  width={900}
+                  height={600}
+                  loading="lazy"
+                />
+              )}
               <div className="training-kit-copy">
                 <h2>Что взять на тренировку</h2>
                 <ul>
-                  <li>Спортивную форму</li>
-                  <li>Чистую обувь для зала</li>
-                  <li>Воду</li>
+                  {content.trainingKit.map((item, index) => (
+                    <li key={index}>{item}</li>
+                  ))}
                 </ul>
-                <p>
-                  Наличие ракетки и условия проката уточните у администратора до
-                  визита.
-                </p>
+                {content.trainingKitNote && <p>{content.trainingKitNote}</p>}
                 <a className="button" href="#/schedule">
                   Выбрать занятие ↗
                 </a>
@@ -205,6 +213,7 @@ export function App() {
             key={location.query.toString()}
             data={data}
             book={book}
+            signedIn={!!user}
             query={location.query}
             bookingId={location.query.get("book") ?? ""}
           />
@@ -215,28 +224,34 @@ export function App() {
             <div className="about-banner">
               <div className="about-copy">
                 <h2>{club.name}</h2>
-                <p>
-                  VladSmashClub — первый бадминтонный клуб Владивостока. Здесь
-                  встречаются новички и опытные игроки, любители и спортсмены.
-                  Мы тренируемся в залах, оборудованных для бадминтона, и растём
-                  вместе с тренерами и командой.
-                </p>
-                <ul>
-                  <li>Дружелюбная атмосфера и разные форматы тренировок</li>
-                  <li>Тренеры — действующие спортсмены с опытом выступлений</li>
-                  <li>Удобное расположение залов и гибкое расписание</li>
-                  <li>Онлайн-запись на тренировки</li>
-                </ul>
+                <p className="multiline">{content.description}</p>
+                {content.aboutTagline && (
+                  <p>
+                    <strong>{content.aboutTagline}</strong>
+                  </p>
+                )}
+                {!!content.benefits.length && (
+                  <section>
+                    <h3>Преимущества</h3>
+                    <ul>
+                      {content.benefits.map((benefit, index) => (
+                        <li key={index}>{benefit}</li>
+                      ))}
+                    </ul>
+                  </section>
+                )}
               </div>
-              <PhotoPlaceholder label="Фото команды VladSmashClub" />
+              <PhotoPlaceholder
+                label="Фото команды VladSmashClub"
+                src={content.teamPhotoUrl}
+              />
             </div>
-            <section className="club-achievement">
-              <h2>Достижения</h2>
-              <p>
-                Победители командного чемпионата Приморского края 2025 года в
-                категориях Б3 и Б2.
-              </p>
-            </section>
+            {content.achievements && (
+              <section className="club-achievement">
+                <h2>Достижения</h2>
+                <p className="multiline">{content.achievements}</p>
+              </section>
+            )}
             <h2 className="space-top">Наши площадки</h2>
             <Venues data={data} />
             {!!club.faq?.length && (
@@ -264,15 +279,15 @@ export function App() {
                 )}
                 <p>{club.address}</p>
                 <p className="muted small">Время клуба: {club.timezone}</p>
-                <p>
-                  Администратор пополняет депозит и отвечает на вопросы о записи
-                  и возвратах.
-                </p>
+                {content.contactNote && <p>{content.contactNote}</p>}
                 <a className="text-link" href="#/coaches">
                   Телефоны и Telegram тренеров ↗
                 </a>
               </div>
-              <PhotoPlaceholder label="Фото входа в клуб" />
+              <PhotoPlaceholder
+                label="Фото входа в клуб"
+                src={content.entrancePhotoUrl}
+              />
             </div>
             <h2 className="space-top">Площадки</h2>
             <Venues data={data} />
@@ -282,6 +297,7 @@ export function App() {
           <Auth
             register={p === "/register"}
             bookingId={location.query.get("book") ?? ""}
+            returnToSchedule={location.query.get("return") === "schedule"}
             onAuth={setUser}
           />
         )}
@@ -338,7 +354,10 @@ export function App() {
       <footer>
         <div className="container footer-inner">
           <a className="brand" href="#/">
-            <BrandLogo />
+            <BrandLogo
+              key={content.logoUrl}
+              src={content.logoUrl || "/logo.jpg"}
+            />
           </a>
           <div>
             <a href="#/schedule">Расписание</a>
@@ -350,7 +369,7 @@ export function App() {
       </footer>
       {selected && (
         <Modal title="Подтверждение записи" onClose={() => setSelected(null)}>
-          <span className="tag">{formats[selected.format]}</span>
+          <span className="tag">{sessionFormat(selected)}</span>
           <h3>{dateTime(selected.startsAt, club.timezone)}</h3>
           <p>
             {selected.trainer.name} · {selected.court.venue.name},{" "}
@@ -420,7 +439,9 @@ export function App() {
     </>
   );
 }
-function PhotoPlaceholder({ label }: { label: string }) {
+function PhotoPlaceholder({ label, src }: { label: string; src?: string }) {
+  if (src)
+    return <img className="club-photo" src={src} alt={label} loading="lazy" />;
   return (
     <div className="photo-placeholder">
       <span>{label}</span>
@@ -450,7 +471,10 @@ function Coaches({ data }: { data: PublicData }) {
     <div className="coaches-grid">
       {trainers.map((t) => (
         <article className="coach" key={t.id}>
-          <PhotoPlaceholder label={`Фото тренера — ${t.name}`} />
+          <PhotoPlaceholder
+            label={`Фото тренера — ${t.name}`}
+            src={t.photoUrl}
+          />
           <div className="coach-content">
             <h3>{t.name}</h3>
             {coachOrder.get(t.id) && (
@@ -479,7 +503,7 @@ function Venues({ data }: { data: PublicData }) {
     <div className="venues-grid">
       {data.venues.map((v) => (
         <article className="panel venue" key={v.id}>
-          <PhotoPlaceholder label={`Фото зала — ${v.name}`} />
+          <PhotoPlaceholder label={`Фото зала — ${v.name}`} src={v.photoUrl} />
           <div className="venue-content">
             <h3>{v.name}</h3>
             <p>
@@ -487,6 +511,16 @@ function Venues({ data }: { data: PublicData }) {
             </p>
             {!!v.courts.length && (
               <p className="muted">{v.courts.map((c) => c.name).join(" · ")}</p>
+            )}
+            {v.entrance && (
+              <p>
+                <strong>Вход</strong> {v.entrance}
+              </p>
+            )}
+            {v.parking && (
+              <p>
+                <strong>Парковка</strong> {v.parking}
+              </p>
             )}
             <a href={"#/schedule?venue=" + v.id}>Расписание площадки ↗</a>
           </div>
@@ -498,15 +532,17 @@ function Venues({ data }: { data: PublicData }) {
 function Home({
   data,
   book,
+  signedIn,
 }: {
   data: PublicData;
+  signedIn: boolean;
   book: (s: Session) => void;
 }) {
   return (
     <>
       <section className="container court-hero">
         <div>
-          <h1>Бадминтон во Владивостоке</h1>
+          <h1>{data.club.siteContent.homeTitle}</h1>
           <a href="#/schedule" className="button">
             Записаться на тренировку <span aria-hidden="true">→</span>
           </a>
@@ -520,7 +556,7 @@ function Home({
           </a>
         </nav>
       </section>
-      <Schedule data={data} book={book} preview />
+      <Schedule data={data} book={book} signedIn={signedIn} preview />
       <section className="container section">
         <div className="section-head">
           <h2>Тарифы</h2>
@@ -555,10 +591,12 @@ function Auth({
   register,
   bookingId,
   onAuth,
+  returnToSchedule,
 }: {
   register: boolean;
   bookingId: string;
   onAuth: (user: User) => void;
+  returnToSchedule: boolean;
 }) {
   return (
     <section className="container section auth-layout">
@@ -580,7 +618,13 @@ function Auth({
               },
             );
             onAuth(result.user);
-            navigate(bookingId ? "/schedule?book=" + bookingId : "/account");
+            navigate(
+              bookingId
+                ? "/schedule?book=" + bookingId
+                : returnToSchedule
+                  ? "/schedule"
+                  : "/account",
+            );
           }}
         >
           {register && <Field label="Ваше имя" name="name" />}
@@ -609,7 +653,11 @@ function Auth({
             href={
               "#" +
               (register ? "/login" : "/register") +
-              (bookingId ? "?book=" + bookingId : "")
+              (bookingId
+                ? "?book=" + bookingId
+                : returnToSchedule
+                  ? "?return=schedule"
+                  : "")
             }
           >
             {register ? "Войти" : "Зарегистрироваться"}

@@ -1,3 +1,4 @@
+import { getSiteContent, assetUrl, registerOperations } from "./operations.js";
 import { adjustBalance, adjustmentInput } from "./finance.js";
 import "dotenv/config";
 import express, {
@@ -80,22 +81,37 @@ const publicUser = {
   balance: true,
   creditLimit: true,
   playerLevelId: true,
+  experience: true,
+  emailNotifications: true,
 } as const;
 const sessionInclude = {
+  customFormat: true,
   trainer: true,
   allowedLevels: { include: { level: true } },
   court: { include: { venue: true } },
   _count: { select: { bookings: { where: { status: "BOOKED" as const } } } },
 };
 const bookingInclude = {
-  session: { include: { trainer: true, court: { include: { venue: true } } } },
+  session: {
+    include: {
+      customFormat: true,
+      trainer: true,
+      court: { include: { venue: true } },
+    },
+  },
 };
 export const app = express();
 app.disable("x-powered-by");
 if (process.env.TRUST_PROXY === "1") app.set("trust proxy", 1);
-app.use(helmet());
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      directives: { imgSrc: ["'self'", "data:", "https:"] },
+    },
+  }),
+);
 app.use(cors({ origin, credentials: true }));
-app.use(express.json({ limit: "32kb" }));
+app.use(express.json({ limit: "128kb" }));
 const passport = new Passport();
 passport.use(
   new LocalStrategy(
@@ -109,7 +125,7 @@ passport.use(
           user?.passwordHash ??
             "$2b$12$R9h/cIPz0gi.URNNX3kh2OPST9/PgBkqquzi.Ss7KIUgO2t0jWMUW",
         );
-        done(null, user && ok ? user : false);
+        done(null, user && !user.blocked && ok ? user : false);
       } catch (error) {
         done(error);
       }
@@ -154,7 +170,8 @@ app.use(
   "/api",
   rateLimit({
     windowMs: 60000,
-    limit: 240,
+    // The browser suite runs many isolated users from one loopback address.
+    limit: process.env.NODE_ENV === "test" ? 1000 : 240,
     standardHeaders: "draft-8",
     legacyHeaders: false,
     message: { error: "Слишком много запросов. Повторите через минуту." },
@@ -172,10 +189,10 @@ const auth = async (req: Request, _res: Response, next: NextFunction) => {
     const user = req.session.userId
       ? await db.user.findUnique({
           where: { id: req.session.userId },
-          select: { id: true, role: true, authVersion: true },
+          select: { id: true, role: true, authVersion: true, blocked: true },
         })
       : null;
-    if (!user || user.authVersion !== req.session.authVersion)
+    if (!user || user.blocked || user.authVersion !== req.session.authVersion)
       throw new AppError("Войдите в аккаунт", 401);
     req.actor = { id: user.id, role: user.role };
     next();
@@ -228,11 +245,16 @@ app.get("/api/auth/session", async (req, res) => {
   const user = req.session.userId
     ? await db.user.findUnique({
         where: { id: req.session.userId },
-        select: { ...publicUser, authVersion: true },
+        select: { ...publicUser, authVersion: true, blocked: true },
       })
     : null;
-  const valid = user && user.authVersion === req.session.authVersion;
-  const { authVersion: _, ...safe } = user ?? { authVersion: 0 };
+  const valid =
+    user && !user.blocked && user.authVersion === req.session.authVersion;
+  const {
+    authVersion: _,
+    blocked: _blocked,
+    ...safe
+  } = user ?? { authVersion: 0, blocked: false };
   res.json({ user: valid ? safe : null, csrf: token(req) });
 });
 app.post("/api/auth/register", loginLimit, async (req, res) => {
@@ -285,6 +307,8 @@ app.post("/api/auth/login", loginLimit, async (req, res) => {
       balance: user.balance,
       creditLimit: user.creditLimit,
       playerLevelId: user.playerLevelId,
+      experience: user.experience,
+      emailNotifications: user.emailNotifications,
     },
     csrf: token(req),
   });
@@ -301,7 +325,7 @@ app.post("/api/auth/logout", auth, async (req, res) => {
   res.json({ ok: true });
 });
 app.get("/api/public", async (_req, res) => {
-  const [club, trainers, venues] = await Promise.all([
+  const [club, trainers, venues, trainingFormats] = await Promise.all([
     settings(),
     db.trainer.findMany({
       where: { archived: false },
@@ -311,13 +335,23 @@ app.get("/api/public", async (_req, res) => {
       where: { archived: false },
       include: { courts: { where: { archived: false } } },
     }),
+    db.trainingFormat.findMany({
+      where: { archived: false },
+      orderBy: { name: "asc" },
+    }),
   ]);
-  res.json({ club, trainers, venues });
+  res.json({
+    club: { ...club, siteContent: getSiteContent(club.siteContent) },
+    trainers,
+    venues,
+    trainingFormats,
+  });
 });
 app.get("/api/sessions", async (req, res) => {
   const filters = z
     .object({
       venue: z.string().optional(),
+      customFormat: z.string().min(1).optional(),
       trainer: z.string().optional(),
       format: z
         .enum(["GROUP", "PERSONAL", "KIDS", "MINIGROUP", "SPLIT"])
@@ -338,7 +372,11 @@ app.get("/api/sessions", async (req, res) => {
         venue: { archived: false },
         ...(filters.venue ? { venueId: filters.venue } : {}),
       },
-      ...(filters.format ? { format: filters.format } : {}),
+      ...(filters.customFormat
+        ? { customFormatId: filters.customFormat }
+        : filters.format
+          ? { format: filters.format, customFormatId: null }
+          : {}),
       ...(filters.level ? { level: filters.level } : {}),
       ...(filters.playerLevel
         ? {
@@ -406,6 +444,8 @@ app.patch("/api/account/profile", async (req, res) => {
   const data = z
     .object({
       name: z.string().trim().min(2).max(100),
+      experience: z.string().trim().max(800).optional(),
+      emailNotifications: z.boolean().optional(),
       phone: z
         .string()
         .trim()
@@ -504,19 +544,32 @@ app.get("/api/admin/overview", async (_req, res) => {
   ]);
   res.json({ today, active, nextSessions });
 });
-app.get("/api/admin/sessions", async (_req, res) =>
+app.get("/api/admin/sessions", async (req, res) => {
+  const date = z.iso.date().optional().parse(req.query.date);
+  const timezone = date ? (await settings()).timezone : null;
+  const next = date
+    ? new Date(+new Date(date) + 86400000).toISOString().slice(0, 10)
+    : null;
   res.json(
     await db.session.findMany({
-      where: {
-        trainer: { archived: false },
-        court: { archived: false, venue: { archived: false } },
-      },
+      where:
+        date && next && timezone
+          ? {
+              startsAt: {
+                gte: fromZonedTime(date + "T00:00:00", timezone),
+                lt: fromZonedTime(next + "T00:00:00", timezone),
+              },
+            }
+          : {
+              trainer: { archived: false },
+              court: { archived: false, venue: { archived: false } },
+            },
       include: sessionInclude,
       orderBy: { startsAt: "desc" },
       take: 500,
     }),
-  ),
-);
+  );
+});
 app.post("/api/admin/sessions", async (req, res) =>
   res
     .status(201)
@@ -762,6 +815,7 @@ app.get("/api/admin/clients", async (req, res) => {
       },
       select: {
         ...publicUser,
+        blocked: true,
         createdAt: true,
         _count: { select: { bookings: true } },
       },
@@ -782,6 +836,7 @@ app.get("/api/admin/resources", async (_req, res) => {
   res.json({ trainers, venues, courts });
 });
 const trainerInput = z.object({
+  photoUrl: assetUrl.optional(),
   name: z.string().trim().min(2).max(100),
   bio: z.string().trim().min(10).max(2000),
   phone: z
@@ -799,6 +854,20 @@ const trainerInput = z.object({
   archived: z.boolean().default(false),
 });
 const venueInput = z.object({
+  photoUrl: assetUrl.optional(),
+  mapUrl: z
+    .string()
+    .trim()
+    .max(800)
+    .refine(
+      (value) =>
+        !value ||
+        (/^https:\/\//i.test(value) && z.url().safeParse(value).success),
+      "Укажите HTTPS-ссылку на карту",
+    )
+    .optional(),
+  entrance: z.string().trim().max(500).optional(),
+  parking: z.string().trim().max(500).optional(),
   name: z.string().trim().min(2).max(100),
   address: z.string().trim().min(5).max(300),
   archived: z.boolean().default(false),
@@ -907,6 +976,7 @@ app.get("/api/admin/audit", async (_req, res) =>
     await db.audit.findMany({ orderBy: { createdAt: "desc" }, take: 100 }),
   ),
 );
+registerOperations(app);
 app.use("/api", (_req, _res, next) =>
   next(new AppError("Маршрут не найден", 404)),
 );

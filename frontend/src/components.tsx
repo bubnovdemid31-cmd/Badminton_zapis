@@ -14,17 +14,12 @@ import {
   type Club,
   type Venue,
 } from "./types";
-const venueMapUrls: Readonly<Record<string, string>> = {
-  "club-youth": "https://2gis.ru/vladivostok/geo/3518965490049488",
-  "club-dynamo-sporta": "https://2gis.ru/vladivostok/geo/70000001029152640",
-};
-
 export function VenueAddress({
   venue,
 }: {
-  venue: Pick<Venue, "id" | "name" | "address">;
+  venue: Pick<Venue, "name" | "address" | "mapUrl">;
 }) {
-  const href = venueMapUrls[venue.id];
+  const href = venue.mapUrl;
   if (!href) return venue.address;
   const label =
     venue.address && venue.address !== "Адрес уточняется"
@@ -232,11 +227,17 @@ export function SessionCard({
   club,
   onBook,
   showDate,
+  onWaitlist,
+  waiting,
+  waitlistPending,
 }: {
   s: Session;
   club: Club;
   onBook: (s: Session) => void;
   showDate: boolean;
+  onWaitlist?: (s: Session) => void;
+  waiting?: boolean;
+  waitlistPending?: boolean;
 }) {
   const left = s.capacity - s._count.bookings;
   const level = s.allowedLevels?.length
@@ -244,7 +245,9 @@ export function SessionCard({
     : s.format === "GROUP"
       ? "Все уровни"
       : levels[s.level];
-  const title = s.format === "GROUP" ? "Игровая тренировка" : formats[s.format];
+  const title =
+    s.customFormat?.name ??
+    (s.format === "GROUP" ? "Игровая тренировка" : formats[s.format]);
   return (
     <article className="booking-card">
       <div className="booking-card-time">
@@ -289,6 +292,16 @@ export function SessionCard({
               ? "Группа набрана"
               : "Записаться ↗"}
         </button>
+        {s.open && (left <= 0 || waiting) && onWaitlist && (
+          <button
+            className="button outline waitlist-button"
+            type="button"
+            disabled={waitlistPending}
+            onClick={() => onWaitlist(s)}
+          >
+            {waiting ? "Выйти из листа ожидания" : "В лист ожидания"}
+          </button>
+        )}
       </div>
     </article>
   );

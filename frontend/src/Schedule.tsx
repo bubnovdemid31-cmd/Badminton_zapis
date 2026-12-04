@@ -2,7 +2,12 @@ import { useEffect, useState } from "react";
 import { api } from "./api";
 import { WeeklySchedule } from "./ClubInformation";
 import { Empty, Loading, Notice, PageTitle, SessionCard } from "./components";
-import { formats, type PublicData, type Session } from "./types";
+import {
+  formats,
+  type PublicData,
+  type Session,
+  type WaitlistEntry,
+} from "./types";
 
 const levelOptions = [
   ["Б3", "Б3"],
@@ -25,12 +30,14 @@ const dateKey = (date: Date) => date.toISOString().slice(0, 10);
 export function Schedule({
   data,
   book,
+  signedIn,
   query,
   bookingId,
   preview = false,
 }: {
   data: PublicData;
   book: (s: Session) => void;
+  signedIn: boolean;
   query?: URLSearchParams;
   bookingId?: string;
   preview?: boolean;
@@ -47,8 +54,9 @@ export function Schedule({
   );
   const [filters, setFilters] = useState(() => ({
     venue: query?.get("venue") ?? "",
-    format:
-      formatOptions.find(([id]) => id === query?.get("format"))?.[0] ?? "",
+    format: query?.get("customFormat")
+      ? "custom:" + query.get("customFormat")
+      : (formatOptions.find(([id]) => id === query?.get("format"))?.[0] ?? ""),
     trainer: query?.get("trainer") ?? "",
     playerLevel:
       levelOptions.find(([id]) => id === query?.get("playerLevel"))?.[0] ?? "",
@@ -60,6 +68,52 @@ export function Schedule({
   const [bookingError, setBookingError] = useState("");
   const [retry, setRetry] = useState(0);
 
+  const [waitlist, setWaitlist] = useState<WaitlistEntry[]>([]);
+  const [waitlistError, setWaitlistError] = useState("");
+  const [waitlistPending, setWaitlistPending] = useState(false);
+  useEffect(() => {
+    if (!signedIn) return;
+    let current = true;
+    api<WaitlistEntry[]>("/account/waitlist")
+      .then((rows) => {
+        if (current) setWaitlist(rows);
+      })
+      .catch((e: Error) => {
+        if (current) setWaitlistError(e.message);
+      });
+    return () => {
+      current = false;
+    };
+  }, [signedIn]);
+
+  async function changeWaitlist(session: Session) {
+    if (!signedIn) {
+      window.location.hash = "/login?return=schedule";
+      return;
+    }
+    const waiting = waitlist.some((item) => item.sessionId === session.id);
+    const path = "/account/waitlist/" + encodeURIComponent(session.id);
+    setWaitlistPending(true);
+    setWaitlistError("");
+    try {
+      if (waiting) {
+        await api(path, "DELETE");
+        setWaitlist((items) =>
+          items.filter((item) => item.sessionId !== session.id),
+        );
+      } else {
+        const updated = await api<WaitlistEntry[]>(path, "POST", {}).then(() =>
+          api<WaitlistEntry[]>("/account/waitlist"),
+        );
+        setWaitlist(updated);
+      }
+    } catch (e) {
+      setWaitlistError((e as Error).message);
+    } finally {
+      setWaitlistPending(false);
+    }
+  }
+
   useEffect(() => {
     let current = true;
     setSessions(null);
@@ -67,6 +121,10 @@ export function Schedule({
     const params = new URLSearchParams(
       Object.entries(filters).filter(([, value]) => value),
     );
+    if (filters.format.startsWith("custom:")) {
+      params.delete("format");
+      params.set("customFormat", filters.format.slice(7));
+    }
     api<Session[]>("/sessions?" + params)
       .then((result) => {
         if (current)
@@ -103,7 +161,17 @@ export function Schedule({
     (s) => !day || clubDate.format(new Date(s.startsAt)) === day,
   );
   const filterOptions: [keyof typeof filters, string, [string, string][]][] = [
-    ["format", "Формат", formatOptions],
+    [
+      "format",
+      "Формат",
+      [
+        ...formatOptions,
+        ...data.trainingFormats.map((item): [string, string] => [
+          "custom:" + item.id,
+          item.name,
+        ]),
+      ],
+    ],
     [
       "trainer",
       "Тренер",
@@ -263,6 +331,7 @@ export function Schedule({
           </p>
         )}
         {bookingError && <Notice error>{bookingError}</Notice>}
+        {waitlistError && <Notice error>{waitlistError}</Notice>}
         <div className="schedule-results" aria-live="polite">
           {error ? (
             <>
@@ -281,6 +350,12 @@ export function Schedule({
                   s={session}
                   club={data.club}
                   onBook={book}
+                  onWaitlist={(item) => void changeWaitlist(item)}
+                  waiting={
+                    signedIn &&
+                    waitlist.some((item) => item.sessionId === session.id)
+                  }
+                  waitlistPending={waitlistPending}
                   showDate={!day}
                 />
               ))}
