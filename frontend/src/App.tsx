@@ -632,7 +632,12 @@ function Auth({
               {
                 email: String(f.get("email")),
                 password: String(f.get("password")),
-                ...(register ? { name: String(f.get("name")) } : {}),
+                ...(register
+                  ? {
+                      name: String(f.get("name")),
+                      phone: String(f.get("phone") ?? ""),
+                    }
+                  : {}),
               },
             );
             onAuth(result.user);
@@ -647,6 +652,17 @@ function Auth({
         >
           {register && <Field label="Ваше имя" name="name" />}
           <Field label="Email" name="email" type="email" />
+          {register && (
+            <label>
+              Телефон (необязательно)
+              <input
+                name="phone"
+                type="tel"
+                autoComplete="tel"
+                maxLength={30}
+              />
+            </label>
+          )}
           <label>
             Пароль
             <input
@@ -661,7 +677,8 @@ function Auth({
           {register && (
             <p className="small muted">
               Минимум 10 символов. Не используйте пароль от других сайтов. Имя,
-              email и записи сохраняются для работы личного кабинета.
+              email, телефон и записи сохраняются в профиле. Указанный телефон
+              виден администратору клуба.
             </p>
           )}
         </Form>

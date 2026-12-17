@@ -317,12 +317,23 @@ test("HTTP registration always creates CLIENT; login throttling persists in data
   await client.request("/auth/session");
   const registered = await client.request("/auth/register", "POST", {
     name: "Новый клиент",
+    phone: "+7 999 123 45 67",
     email: "new@test.ru",
     password: "a-very-good-password",
     role: "ADMIN",
   });
   assert.equal(registered.status, 201);
   assert.equal(registered.data.user.role, "CLIENT");
+  assert.equal(registered.data.user.phone, "+7 999 123 45 67");
+  const admin = new BrowserClient();
+  assert.equal((await admin.login("admin@test.ru")).status, 200);
+  const clients = await admin.request(
+    "/admin/clients?q=" + encodeURIComponent("123 45 67"),
+  );
+  assert.equal(clients.status, 200);
+  assert.equal(clients.data.length, 1);
+  assert.equal(clients.data[0].phone, "+7 999 123 45 67");
+  assert.equal((await client.request("/admin/clients")).status, 403);
   const attacker = new BrowserClient();
   await attacker.request("/auth/session");
   for (let i = 0; i < 10; i++)

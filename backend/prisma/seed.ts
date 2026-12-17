@@ -43,6 +43,7 @@ try {
       },
       {
         id: "club-georgy-b",
+        photoUrl: "/trainers/georgiy.webp",
         displayName: "Георгий",
         name: "Батаенков Георгий Владимирович",
         bio: "Тренер VladSmashClub.",
@@ -51,6 +52,7 @@ try {
       },
       {
         id: "club-polina-d",
+        photoUrl: "/trainers/polina-d.webp",
         displayName: "Полина",
         name: "Дерюгина Полина",
         bio: "Тренер VladSmashClub.",

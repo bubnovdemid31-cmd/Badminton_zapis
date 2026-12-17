@@ -227,6 +227,11 @@ async function emailLimit(email: string) {
   if (rows[0].count > 10)
     throw new AppError("Слишком много попыток. Повторите через 15 минут.", 429);
 }
+const contactPhone = z
+  .string()
+  .trim()
+  .max(30)
+  .regex(/^[+\d()\s-]*$/);
 const accountInput = z.object({
   email: z
     .email()
@@ -234,6 +239,7 @@ const accountInput = z.object({
     .transform((v) => v.toLowerCase().trim()),
   password: z.string().min(10, "Пароль — минимум 10 символов").max(128),
   name: z.string().trim().min(2).max(100),
+  phone: contactPhone.default(""),
 });
 async function signIn(req: Request, user: { id: string; authVersion: number }) {
   await new Promise<void>((resolve, reject) =>
@@ -273,8 +279,9 @@ app.post("/api/auth/register", loginLimit, async (req, res) => {
     data: {
       name: input.name,
       email: input.email,
+      phone: input.phone,
       passwordHash: await hash(input.password, 12),
-      searchText: searchText(input.name, input.email),
+      searchText: searchText(input.name, input.phone, input.email),
     },
     select: { ...publicUser, authVersion: true },
   });
@@ -459,11 +466,7 @@ app.patch("/api/account/profile", async (req, res) => {
       name: z.string().trim().min(2).max(100),
       experience: z.string().trim().max(800).optional(),
       emailNotifications: z.boolean().optional(),
-      phone: z
-        .string()
-        .trim()
-        .max(30)
-        .regex(/^[+\d()\s-]*$/),
+      phone: contactPhone,
     })
     .parse(req.body);
   res.json(

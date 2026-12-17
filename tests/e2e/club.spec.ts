@@ -38,6 +38,8 @@ test("register, book, reload persistence, cancel; responsive public pages", asyn
     .getByRole("link", { name: "Зарегистрироваться", exact: true })
     .click();
   await page.getByLabel("Ваше имя").fill("Тестовый игрок");
+  const phone = "+7 999 123 45 67";
+  await page.getByLabel("Телефон (необязательно)", { exact: true }).fill(phone);
   await page
     .getByLabel("Email", { exact: true })
     .fill(`e2e-${info.project.name}-${Date.now()}@example.test`);
@@ -63,7 +65,9 @@ test("register, book, reload persistence, cancel; responsive public pages", asyn
   await page.reload();
   await expect(page.locator(".booking-row")).toHaveCount(1);
   await page.getByRole("button", { name: "Профиль", exact: true }).click();
-  await page.getByLabel("Телефон", { exact: true }).fill("+7 999 123 45 67");
+  const profilePhone = page.getByLabel("Телефон", { exact: true });
+  await expect(profilePhone).toHaveValue(phone);
+  await profilePhone.fill("+7 999 123 45 68");
   await page
     .getByRole("button", { name: "Сохранить", exact: true })
     .first()

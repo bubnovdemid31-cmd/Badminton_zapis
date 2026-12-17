@@ -62,10 +62,12 @@ test("coach names, biographies and links fit without overlapping", async ({
     "Полина",
   ]);
   const portraits = coaches.locator("img");
-  await expect(portraits).toHaveCount(2);
+  await expect(portraits).toHaveCount(4);
   for (const [index, path] of [
     "/trainers/darya.webp",
     "/trainers/polina-t.webp",
+    "/trainers/georgiy.webp",
+    "/trainers/polina-d.webp",
   ].entries()) {
     const portrait = portraits.nth(index);
     await expect(portrait).toHaveAttribute("src", path);
