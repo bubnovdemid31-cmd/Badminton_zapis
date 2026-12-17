@@ -188,7 +188,8 @@ app.use(
 );
 const loginLimit = rateLimit({
   windowMs: 15 * 60000,
-  limit: 30,
+  // Integration tests exercise many independent accounts from loopback.
+  limit: process.env.NODE_ENV === "test" ? 1000 : 30,
   standardHeaders: "draft-8",
   legacyHeaders: false,
   message: { error: "Слишком много попыток. Повторите через 15 минут." },
@@ -239,7 +240,10 @@ const accountInput = z.object({
     .transform((v) => v.toLowerCase().trim()),
   password: z.string().min(10, "Пароль — минимум 10 символов").max(128),
   name: z.string().trim().min(2).max(100),
-  phone: contactPhone.default(""),
+  phone: contactPhone.refine(
+    (phone) => phone.replace(/\D/g, "").length >= 7,
+    "Введите номер телефона",
+  ),
 });
 async function signIn(req: Request, user: { id: string; authVersion: number }) {
   await new Promise<void>((resolve, reject) =>

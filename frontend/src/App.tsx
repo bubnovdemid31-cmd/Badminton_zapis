@@ -654,11 +654,12 @@ function Auth({
           <Field label="Email" name="email" type="email" />
           {register && (
             <label>
-              Телефон (необязательно)
+              Телефон
               <input
                 name="phone"
                 type="tel"
                 autoComplete="tel"
+                required
                 maxLength={30}
               />
             </label>

@@ -39,7 +39,9 @@ test("register, book, reload persistence, cancel; responsive public pages", asyn
     .click();
   await page.getByLabel("Ваше имя").fill("Тестовый игрок");
   const phone = "+7 999 123 45 67";
-  await page.getByLabel("Телефон (необязательно)", { exact: true }).fill(phone);
+  const registrationPhone = page.getByLabel("Телефон", { exact: true });
+  await expect(registrationPhone).toHaveJSProperty("required", true);
+  await registrationPhone.fill(phone);
   await page
     .getByLabel("Email", { exact: true })
     .fill(`e2e-${info.project.name}-${Date.now()}@example.test`);

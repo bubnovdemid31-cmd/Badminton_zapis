@@ -315,12 +315,22 @@ test("FAQ edits require an administrator and are visible in the public catalogue
 test("HTTP registration always creates CLIENT; login throttling persists in database", async () => {
   const client = new BrowserClient();
   await client.request("/auth/session");
-  const registered = await client.request("/auth/register", "POST", {
+  const registration = {
     name: "Новый клиент",
-    phone: "+7 999 123 45 67",
     email: "new@test.ru",
     password: "a-very-good-password",
     role: "ADMIN",
+  };
+  for (const phone of [undefined, " ", "+ (---)"]) {
+    const rejected = await client.request("/auth/register", "POST", {
+      ...registration,
+      phone,
+    });
+    assert.equal(rejected.status, 400);
+  }
+  const registered = await client.request("/auth/register", "POST", {
+    ...registration,
+    phone: "+7 999 123 45 67",
   });
   assert.equal(registered.status, 201);
   assert.equal(registered.data.user.role, "CLIENT");
